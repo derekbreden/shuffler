@@ -61,7 +61,7 @@ The same sealed Core Cassette unlocks three distinct paths — or a staged progr
   - **Massive acoustic vault:** Heavy wood/steel pedestal + acoustic lining + elastomer suspension drops slow background shuffling below quiet living-room ambient (**< 35 dB**).
   - **2-deck zero-wait Pitch flow:** Alternate two contrasting 54-card decks (e.g., Red and Blue). Drop the spent Red deck into the center recess → the freshly shuffled Blue deck rises flush immediately; Red gets an unhurried 45–60 s shuffle during the next hand. (Nerts runs 4 decks sequentially in a quiet ~25 s standard mode during score tallying.)
   - **Everyday dining disguise:** A flush matching hardwood inlay lid covers the center well for dinner.
-- **Immediate real-world testbed:** Two prototype tables built for two family homes already in the market for a dining table replacement.
+- **Immediate real-world Mark 1 testbed:** Replacing Derek's own ~38" × 60" dining table in his `13'-4½" × 12'-9½"` vaulted dining room — see [`mark1-dining-room.md`](mark1-dining-room.md) for room photos, clearances, zero-wobble stiffness requirements, and cordless LiFePO₄ pedestal power. Mark 2 (additional family homes) follows once Mark 1 proves itself on family game night.
 
 ### Option B — Standalone Weighted Tabletop / Side-Table Appliance *(Fastest Commercial SKU)*
 - **Form:** The exact same stainless-steel + walnut/hardwood Core Cassette packaged as a heavy, self-contained countertop/side-table appliance (think a sleek espresso grinder or home soda appliance, not a plastic gadget).

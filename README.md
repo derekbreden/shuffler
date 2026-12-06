@@ -45,7 +45,7 @@ Deep dive with part numbers, prices, and citations: [`docs/cross-domain-solution
 
 One sealed, heavy, camera-free **Core Cassette** (~7" × 5.5" × 7", ~\$350–\$550 target BOM) supports three clean paths:
 
-1. **Option A — Center-Pedestal Dining & Card Table:** A 50–54" round or soft-square hardwood table seating 4 comfortably and 5–6 cleanly (no corner legs, no awkward extender leaf). The shuffler hangs on elastomer mounts deep inside the central pedestal under a flush wood inlay — zero knee clash, equal reach for rotating Pitch/Nerts dealers, and 2-deck zero-wait rotation running below quiet living-room ambient (**< 35 dB**).
+1. **Mark 1 — Center-Pedestal Dining & Card Table (Derek's Dining Room):** Replacing the current ~38"×60" rectangle in a `13'-4½" × 12'-9½"` vaulted dining room ([`docs/mark1-dining-room.md`](docs/mark1-dining-room.md)) with a rock-solid ~50–52" soft-square/squircle hardwood table seating 4 comfortably and 5–6 cleanly. A welded steel pedestal spine gives zero wobble, houses a removable LiFePO₄ battery pack (no floor cord across the LVP), and drops 2-deck zero-wait Pitch rotation below living-room ambient (**< 35 dB**).
 2. **Option B — Standalone Weighted Tabletop Appliance (~\$1,500–\$2,500):** The same stainless-and-walnut pod sitting next to any existing table — no cutting required, serving home poker hosts, multi-deck Canasta / Hand-and-Foot groups (tall-stroke variant), and players with arthritis.
 3. **Option C — Modular Drop-In Cassette (Both):** Build the mechanical pod once with a swappable bezel so it drops equally cleanly into a weighted tabletop cradle or a routered dining/poker table cutout.
 
@@ -59,10 +59,11 @@ Full design target, mechanism trade-offs, and suggested first benchtop rigs: [`d
 | --- | --- |
 | [`VISION.md`](VISION.md) | Derek's verbatim vision statement — the starting anchor for every human and agent working in this repo |
 | [`AGENTS.md`](AGENTS.md) | Project instructions for agents working in this checkout |
+| [`docs/mark1-dining-room.md`](docs/mark1-dining-room.md) | Mark 1 site brief: Derek's dining room stills, verified `13'-4½" × 12'-9½"` envelope, zero-wobble & cordless constraints, and garage DFM stack |
 | [`docs/market-failure.md`](docs/market-failure.md) | Verified competitor pricing, noise measurements, owner complaints, and willingness-to-pay evidence across all four tiers |
 | [`docs/cross-domain-solutions.md`](docs/cross-domain-solutions.md) | Solved commercial mechanisms from ATMs, Ricoh/Canon/Epson scanners, automatic mahjong tables, silent direct-drive motion, and expired casino patents |
 | [`docs/design-target-and-options.md`](docs/design-target-and-options.md) | Family card-table brief (Pitch / Nerts / Rolling Green), evaluated architectures, packaging options, and first validation rigs |
-| [`diagrams/`](diagrams/) | Native SVGs: [`market-gap.svg`](diagrams/market-gap.svg), [`acoustic-physics.svg`](diagrams/acoustic-physics.svg), [`pedestal-and-cassette.svg`](diagrams/pedestal-and-cassette.svg) |
+| [`diagrams/`](diagrams/) | Native SVGs: [`market-gap.svg`](diagrams/market-gap.svg), [`acoustic-physics.svg`](diagrams/acoustic-physics.svg), [`pedestal-and-cassette.svg`](diagrams/pedestal-and-cassette.svg), [`mark1-dining-envelope.svg`](diagrams/mark1-dining-envelope.svg) |
 | [`images/`](images/) | Verified competitor & cross-domain reference photography + [`ATTRIBUTION.md`](images/ATTRIBUTION.md) |
 
 ## License
