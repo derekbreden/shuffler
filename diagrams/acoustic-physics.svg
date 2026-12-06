@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 285" width="880" height="285" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="880" height="285" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <text x="28" y="34" font-size="17" font-weight="700" fill="#0f172a">Acoustic Comparison: Why Speed &amp; Gears Kill Table Conversation</text>
+  <text x="28" y="53" font-size="12.5" fill="#64748b">Estimated / reported operating noise at ~1 m compared against normal dining-table conversation (45–55 dB)</text>
+
+  <!-- Conversation zone band: scale 30..90 dB across x=260..820 (9.333 px/dB) -->
+  <!-- 45 dB = 260 + 15*9.333 = 400; 55 dB = 260 + 25*9.333 = 493.3 -->
+  <rect x="400" y="72" width="93" height="168" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="446" y="67" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">Table talk (45–55 dB)</text>
+
+  <!-- X axis scale labels -->
+  <g font-size="11" fill="#64748b" text-anchor="middle">
+    <text x="260" y="256">30 dB</text>
+    <text x="353" y="256">40 dB</text>
+    <text x="447" y="256">50 dB</text>
+    <text x="540" y="256">60 dB</text>
+    <text x="633" y="256">70 dB</text>
+    <text x="727" y="256">80 dB</text>
+    <text x="820" y="256">90 dB</text>
+  </g>
+  <line x1="260" y1="240" x2="820" y2="240" stroke="#cbd5e1" stroke-width="1.5"/>
+
+  <!-- Row 1: Target pedestal/damped pod (32-38 dB) -->
+  <text x="28" y="96" font-size="12" font-weight="700" fill="#065f46">Target design (slow, damped)</text>
+  <rect x="279" y="83" width="56" height="18" rx="4" fill="#10b981"/>
+  <text x="343" y="96" font-size="11" font-weight="600" fill="#065f46">~32–38 dB (below ambient)</text>
+
+  <!-- Row 2: Hand riffle + bridge (50-60 dB) -->
+  <text x="28" y="124" font-size="12" font-weight="600" fill="#1e293b">Human riffle + bridge</text>
+  <rect x="447" y="111" width="93" height="18" rx="4" fill="#3b82f6"/>
+  <text x="548" y="124" font-size="11" fill="#334155">50–60 dB (brief 2s paper swish)</text>
+
+  <!-- Row 3: LeShuffler (53 dBA @ 1m) -->
+  <text x="28" y="152" font-size="12" font-weight="600" fill="#1e293b">LeShuffler (~$2,100, EU-only)</text>
+  <rect x="465" y="139" width="24" height="18" rx="4" fill="#0ea5e9"/>
+  <text x="497" y="152" font-size="11" fill="#334155">53 dB(A) @ 1 m (quietest retail, but 75–85s &amp; tabletop-only)</text>
+
+  <!-- Row 4: DeckMate 1 in cabinet (55-65 dB) -->
+  <text x="28" y="180" font-size="12" font-weight="600" fill="#1e293b">DeckMate 1 (in table cabinet)</text>
+  <rect x="493" y="167" width="94" height="18" rx="4" fill="#6366f1"/>
+  <text x="595" y="180" font-size="11" fill="#334155">~55–65 dB (steady printer-like white noise)</text>
+
+  <!-- Row 5: ShuffleBox S1 / Boxed ST-1000 (~70-75 dB) -->
+  <text x="28" y="208" font-size="12" font-weight="600" fill="#1e293b">ShuffleBox S1 / boxed ST-1000</text>
+  <rect x="633" y="195" width="47" height="18" rx="4" fill="#f59e0b"/>
+  <text x="688" y="208" font-size="11" fill="#92400e">~70–75 dB (plastic buzz / muffled clack)</text>
+
+  <!-- Row 6: Classic $20 AA / raw ShuffleTech (80-85+ dB) -->
+  <text x="28" y="234" font-size="12" font-weight="600" fill="#991b1b">Classic $20 AA / raw ST-1000</text>
+  <rect x="727" y="221" width="56" height="18" rx="4" fill="#ef4444"/>
+  <text x="790" y="234" font-size="11" font-weight="600" fill="#991b1b">80–85+ dB</text>
+
+  <text x="28" y="274" font-size="10.5" fill="#64748b">Sources: LeShuffler IEC 61672 spec (53 dB(A) @ 1 m); ShuffleBox S1 spec (75 dB); PCF hobbyist ST-1000 test (~83 dB raw / ~70 dB foam-boxed).</text>
+</svg>
