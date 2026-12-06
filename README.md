@@ -58,12 +58,13 @@ Full design target, mechanism trade-offs, and suggested first benchtop rigs: [`d
 | Path | Contents |
 | --- | --- |
 | [`VISION.md`](VISION.md) | Derek's verbatim vision statement — the starting anchor for every human and agent working in this repo |
-| [`AGENTS.md`](AGENTS.md) | Project instructions for agents working in this checkout |
+| [`AGENTS.md`](AGENTS.md) | Autonomous garage-manufacturing engineering instructions for agents working in this checkout |
+| [`docs/tradeoff-study.md`](docs/tradeoff-study.md) | **7-agent Chief Architect synthesis & red-team study** — 6 non-obvious discoveries (dethroning soft-gripper for the 188 mm 54-slot drum, top-slot acoustic leak, LVP wobble physics, standby cliff, canine-safe gate, RP2350 zero-radio silicon) + 6-decision recommendation matrix (with 6 full specialist reports in [`docs/studies/`](docs/studies/)) |
 | [`docs/mark1-dining-room.md`](docs/mark1-dining-room.md) | Mark 1 site brief: Derek's dining room stills, verified `13'-4½" × 12'-9½"` envelope, zero-wobble & cordless constraints, and garage DFM stack |
 | [`docs/market-failure.md`](docs/market-failure.md) | Verified competitor pricing, noise measurements, owner complaints, and willingness-to-pay evidence across all four tiers |
 | [`docs/cross-domain-solutions.md`](docs/cross-domain-solutions.md) | Solved commercial mechanisms from ATMs, Ricoh/Canon/Epson scanners, automatic mahjong tables, silent direct-drive motion, and expired casino patents |
 | [`docs/design-target-and-options.md`](docs/design-target-and-options.md) | Family card-table brief (Pitch / Nerts / Rolling Green), evaluated architectures, packaging options, and first validation rigs |
-| [`diagrams/`](diagrams/) | Native SVGs: [`market-gap.svg`](diagrams/market-gap.svg), [`acoustic-physics.svg`](diagrams/acoustic-physics.svg), [`pedestal-and-cassette.svg`](diagrams/pedestal-and-cassette.svg), [`mark1-dining-envelope.svg`](diagrams/mark1-dining-envelope.svg) |
+| [`diagrams/`](diagrams/) | Native SVGs: [`long-edge-54slot-drum.svg`](diagrams/long-edge-54slot-drum.svg), [`mark1-dining-envelope.svg`](diagrams/mark1-dining-envelope.svg), [`market-gap.svg`](diagrams/market-gap.svg), [`acoustic-physics.svg`](diagrams/acoustic-physics.svg), [`pedestal-and-cassette.svg`](diagrams/pedestal-and-cassette.svg) |
 | [`images/`](images/) | Verified competitor & cross-domain reference photography + [`ATTRIBUTION.md`](images/ATTRIBUTION.md) |
 
 ## License
