@@ -23,7 +23,7 @@ The dimensions and constraints below are mined directly from the dining-room vid
 
 | Boundary / Feature | Verified Dimension | Design Implication |
 | --- | --- | --- |
-| **Dining zone width** (island overhang edge → East exterior wall) | **13'-4½"** (160.5") | Generous room for a 50"–54" square/squircle/round table with full walk-around clearance even with barstools and an East-wall dog kennel |
+| **Dining zone width** (island overhang edge → East exterior wall) | **13'-4½"** (160.5") | Generous open width for a 52"–54" table with full walk-around clearance on all sides (the small decorative kennel-style side table along the East wall can be removed) |
 | **North clear width** (fridge enclosure → East exterior wall) | **11'-6"** (138") | Keeps the North chair pull-out cleanly east of the fridge traffic lane |
 | **Dining zone depth** (North patio wall → Living Room transition) | **12'-9½"** (153.5") | ~48" clear to the sliding door on the North, completely open into the 18'-2" × 17'-8½" vaulted Living Room on the South |
 | **North patio door** | **6'-0" sliding glass door** (left panel slides right) | Table centered under the chandelier keeps patio access unobstructed |
