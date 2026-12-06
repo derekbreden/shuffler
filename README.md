@@ -1,8 +1,10 @@
 # Shuffler
 
+> **Start here:** [`VISION.md`](VISION.md) — what this machine is asking of a family table, and the standard it has to earn.
+
 A quiet, drop-in, appliance-grade card shuffler designed for living-room card tables — where conversation is the point, the deal rotates around the table, and worn physical decks (54-card Pitch, Nerts, family poker) drop in whole and rise out shuffled.
 
-This repository captures the initial market research, cross-domain mechanism survey, and architecture options before building prototypes.
+This repository captures the initial vision, market research, cross-domain mechanism survey, and architecture options before building prototypes.
 
 ---
 
@@ -55,6 +57,8 @@ Full design target, mechanism trade-offs, and suggested first benchtop rigs: [`d
 
 | Path | Contents |
 | --- | --- |
+| [`VISION.md`](VISION.md) | Derek's verbatim vision statement — the starting anchor for every human and agent working in this repo |
+| [`AGENTS.md`](AGENTS.md) | Project instructions for agents working in this checkout |
 | [`docs/market-failure.md`](docs/market-failure.md) | Verified competitor pricing, noise measurements, owner complaints, and willingness-to-pay evidence across all four tiers |
 | [`docs/cross-domain-solutions.md`](docs/cross-domain-solutions.md) | Solved commercial mechanisms from ATMs, Ricoh/Canon/Epson scanners, automatic mahjong tables, silent direct-drive motion, and expired casino patents |
 | [`docs/design-target-and-options.md`](docs/design-target-and-options.md) | Family card-table brief (Pitch / Nerts / Rolling Green), evaluated architectures, packaging options, and first validation rigs |
