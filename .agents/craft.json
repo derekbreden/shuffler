@@ -1,0 +1,9 @@
+{
+  "mount": [
+    "engineering-drawings",
+    "pcb-gerber-check",
+    "visual-proof",
+    "audio-post",
+    "direct-shop"
+  ]
+}
