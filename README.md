@@ -4,7 +4,22 @@
 
 A quiet, drop-in, appliance-grade card shuffler designed for living-room card tables — where conversation is the point, the deal rotates around the table, and worn physical decks (54-card Pitch, Nerts, family poker) drop in whole and rise out shuffled.
 
-This repository captures the initial vision, market research, cross-domain mechanism survey, and architecture options before building prototypes.
+This repository captures the vision, market research, cross-domain mechanism survey, 7-agent tradeoff study, and the **reconciled 42-gate engineering & interactive 3D studio for the Mark 1 — 4-Corner Pallet-Subway Dining & Card Table**.
+
+---
+
+## Mark 1 — 4-Corner Pallet-Subway Dining & Card Table (Interactive 3D Studio)
+
+> **Launch 3D Studio:** Open [`web/index.html`](web/index.html) locally in any browser (zero CDN, zero build step) — pan/zoom/rotate, 6 camera presets (`1`–`6`), 5 choreographed animations (`Dining`, `Pitch 2-Deck`, `Nerts 4-Deck`, `54-Slot Shuffle`, `5-Sec Pull`), X-Ray slab & fluted oak cutaways, and upward-only 9-layer Exploded DFM.
+
+| Hero Dining (54" Superellipse) | Corner Cut Ritual (`z = +1.5 mm`) | Subway X-Ray (4 Hollow Steel Arms) |
+| :---: | :---: | :---: |
+| <img src="images/renders/01-hero-dining.png" alt="Hero Dining 54-inch Superellipse" width="280" /> | <img src="images/renders/02-corner-cut-ritual.png" alt="Corner Cut Ritual" width="280" /> | <img src="images/renders/03-subway-xray.png" alt="Subway X-Ray 4 Hollow Steel Arms" width="280" /> |
+| **Deep Vault & 188.4 mm 54-Slot Drum** | **Nerts 4-Deck Simultaneous Queue** | **5-Sec East Server-Blade Service Pull** |
+| <img src="images/renders/04-deep-vault-drum.png" alt="Deep Vault and 54-Slot Drum" width="280" /> | <img src="images/renders/05-nerts-4deck-queue.png" alt="Nerts 4-Deck Simultaneous Drop" width="280" /> | <img src="images/renders/06-service-pull-5sec.png" alt="5-Sec Service Pull on Accuride Slides" width="280" /> |
+
+- **Verified 42/42 automated engineering gates PASS** (`python3 sims/verify_master_integration.py` against [`specs/four_corner_subway.json`](specs/four_corner_subway.json)): `Ø850 mm` unbroken oak center, `14.3 dBA` Pitch / `20.8 dBA` Nerts at `1 m` in the `217 m³` vaulted room, `75 kHz` FOC BLDC + `300 kHz` Gaussian ultrasonic (`-283.5 dBc` canine-safe), `0.038 mm` horizontal flex @ `80 lb`, `4.99 psi` LVP load, `25.4 mL/s` internal gravity spill drain, `6.3-month` `256 Wh` LiFePO₄ runtime, `\$5,228` Qty 1 (`\$4,478` DIY top) / `\$2,828` Qty 25.
+- Full master spec & 5 specialist reports: [`docs/four-corner-pallet-subway.md`](docs/four-corner-pallet-subway.md) and [`docs/studies/subway/`](docs/studies/subway/).
 
 ---
 
@@ -59,6 +74,10 @@ Full design target, mechanism trade-offs, and suggested first benchtop rigs: [`d
 | --- | --- |
 | [`VISION.md`](VISION.md) | Derek's verbatim vision statement — the starting anchor for every human and agent working in this repo |
 | [`AGENTS.md`](AGENTS.md) | Autonomous garage-manufacturing engineering instructions for agents working in this checkout |
+| [`web/index.html`](web/index.html) | **Self-contained Interactive 3D Three.js Studio** (source in [`web/src/`](web/src/), docs in [`web/README.md`](web/README.md)) |
+| [`specs/four_corner_subway.json`](specs/four_corner_subway.json) | Single-source millimeter CAD, kinematics, acoustics, BOM, and 3D studio schema |
+| [`sims/verify_master_integration.py`](sims/verify_master_integration.py) | 42-gate automated 3D AABB collision sweep, hydraulic, FEA stiffness, acoustic, canine-safe & battery verifier |
+| [`docs/four-corner-pallet-subway.md`](docs/four-corner-pallet-subway.md) | Reconciled Chief Mechanical Integrator master specification + 5 specialist studies in [`docs/studies/subway/`](docs/studies/subway/) |
 | [`docs/tradeoff-study.md`](docs/tradeoff-study.md) | **7-agent Chief Architect synthesis & red-team study** — 6 non-obvious discoveries (dethroning soft-gripper for the 188 mm 54-slot drum, top-slot acoustic leak, LVP wobble physics, standby cliff, canine-safe gate, RP2350 zero-radio silicon) + 6-decision recommendation matrix (with 6 full specialist reports in [`docs/studies/`](docs/studies/)) |
 | [`docs/mark1-dining-room.md`](docs/mark1-dining-room.md) | Mark 1 site brief: Derek's dining room stills, verified `13'-4½" × 12'-9½"` envelope, zero-wobble & cordless constraints, and garage DFM stack |
 | [`docs/market-failure.md`](docs/market-failure.md) | Verified competitor pricing, noise measurements, owner complaints, and willingness-to-pay evidence across all four tiers |

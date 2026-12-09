@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mark 1 — 4-Corner Pallet-Subway 3D Engineering Studio</title>
+  <style>
+    :root {
+      --glass-bg: rgba(19, 17, 15, 0.78);
+      --glass-bg-strong: rgba(24, 21, 18, 0.88);
+      --glass-border: rgba(201, 159, 104, 0.22);
+      --glass-border-hi: rgba(255, 184, 92, 0.56);
+      --ink-primary: #f4efe6;
+      --ink-secondary: #b5aa9c;
+      --ink-muted: #867c71;
+      --bronze: #c99f68;
+      --amber: #ffb85c;
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #161412;
+      color: var(--ink-primary);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+    }
+    #stage:active { cursor: grabbing; }
+
+    #callout-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .callout-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .callout-line {
+      stroke: rgba(201, 159, 104, 0.72);
+      stroke-width: 1.1;
+    }
+    .callout-dot {
+      fill: #ffb85c;
+      stroke: rgba(19, 17, 15, 0.9);
+      stroke-width: 1.2;
+    }
+    .callout-badge {
+      position: absolute;
+      top: 0;
+      left: 0;
+      max-width: 230px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(18, 16, 14, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(201, 159, 104, 0.34);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+    }
+    .cb-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #f6efe4;
+      letter-spacing: 0.01em;
+      line-height: 1.25;
+    }
+    .cb-sub {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: #c2b6a6;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+    #hud.hidden-hud .hud-panel {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-4px);
+    }
+    #hud.hidden-hud #dock {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 10px);
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      pointer-events: auto;
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+
+    /* Top-Left Brand Pill */
+    #brand {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      pointer-events: none;
+    }
+    .brand-eyebrow {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--bronze);
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      letter-spacing: -0.01em;
+    }
+
+    /* Top-Center Live Phase Narration Pill */
+    #narration {
+      position: absolute;
+      top: 16px;
+      left: 52.5%;
+      transform: translateX(-50%);
+      max-width: min(670px, calc(100vw - 585px));
+      padding: 9px 15px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      pointer-events: none;
+    }
+    #narr-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #6e655c;
+      transition: background 200ms ease, box-shadow 200ms ease;
+    }
+    #narr-dot.lit {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(255, 184, 92, 0.85);
+    }
+    #narr-text {
+      font-size: 11.5px;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.01em;
+    }
+
+    /* Top-Right Compact Inspector Rail */
+    #inspector {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 224px;
+      padding: 12px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      max-height: calc(100vh - 126px);
+      overflow-y: auto;
+    }
+    .sec-head {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sec-val {
+      font-family: var(--font-mono);
+      color: var(--bronze);
+      font-size: 10px;
+      letter-spacing: 0;
+    }
+
+    #cam-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .cam-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .cam-btn:hover {
+      background: rgba(201, 159, 104, 0.12);
+      color: var(--ink-primary);
+    }
+    .cam-btn.active {
+      background: rgba(255, 184, 92, 0.14);
+      border-color: var(--glass-border-hi);
+      color: var(--amber);
+    }
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.07);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+    .cam-btn.active .kbd {
+      background: rgba(255, 184, 92, 0.22);
+      color: var(--amber);
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(201, 159, 104, 0.14);
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .seg-btn {
+      padding: 5px 4px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .seg-btn:hover { color: var(--ink-primary); background: rgba(201, 159, 104, 0.10); }
+    .seg-btn.active {
+      background: rgba(255, 184, 92, 0.16);
+      border-color: var(--glass-border-hi);
+      color: var(--amber);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(201, 159, 104, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 2px solid #1b1815;
+      box-shadow: 0 0 8px rgba(255, 184, 92, 0.5);
+    }
+
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .tog-btn {
+      padding: 6px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .tog-btn.active {
+      background: rgba(255, 184, 92, 0.15);
+      border-color: var(--glass-border-hi);
+      color: var(--amber);
+    }
+
+    /* Compact HUD visibility toggle pill (stays clickable even when HUD is hidden!) */
+    #hud-toggle {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 10.5px;
+      font-family: var(--font-mono);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    #hud-toggle:hover { color: var(--amber); border-color: var(--glass-border-hi); }
+
+    /* Bottom-Center Floating Animation & Scrubber Dock */
+    #dock {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(680px, calc(100vw - 180px));
+      padding: 9px 13px 10px;
+      border-radius: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .mode-btn {
+      padding: 6px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 140ms ease;
+    }
+    .mode-btn:hover { color: var(--ink-primary); background: rgba(201, 159, 104, 0.11); }
+    .mode-btn.active {
+      background: rgba(255, 184, 92, 0.16);
+      border-color: var(--glass-border-hi);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #play-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border-hi);
+      background: rgba(255, 184, 92, 0.14);
+      color: var(--amber);
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #play-btn:hover { background: rgba(255, 184, 92, 0.26); }
+
+    .scrubber-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      height: 20px;
+    }
+    #scrubber-ticks {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 8px;
+      pointer-events: none;
+    }
+    .scrubber-tick {
+      position: absolute;
+      top: 0;
+      width: 1.5px;
+      height: 8px;
+      background: rgba(201, 159, 104, 0.55);
+      border-radius: 1px;
+    }
+    #scrubber { position: relative; z-index: 2; }
+
+    #time-readout {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-secondary);
+      min-width: 78px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .speed-group {
+      display: flex;
+      gap: 3px;
+    }
+    .spd-btn {
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .spd-btn.active {
+      background: rgba(255, 184, 92, 0.16);
+      border-color: var(--glass-border-hi);
+      color: var(--amber);
+    }
+
+    @media (max-width: 1020px) {
+      #narration { display: none; }
+      #inspector { width: 198px; padding: 10px; }
+      #dock { width: calc(100vw - 120px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="callout-layer"></div>
+
+  <div id="hud">
+    <div id="brand" class="glass hud-panel">
+      <div class="brand-eyebrow">Mark 1 · 4-Corner Pallet-Subway</div>
+      <div class="brand-sub">54" Superellipse · 188.4mm Drum · 14.3 dBA</div>
+    </div>
+
+    <div id="narration" class="glass hud-panel">
+      <span id="narr-dot"></span>
+      <span id="narr-text">Loading engineering studio...</span>
+    </div>
+
+    <aside id="inspector" class="glass hud-panel">
+      <div>
+        <div class="sec-head"><span>Camera Views</span><span class="sec-val">1–6</span></div>
+        <div id="cam-list"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="sec-head"><span>Tabletop Slab</span><span id="slab-val" class="sec-val">100%</span></div>
+        <div class="seg-row">
+          <button class="seg-btn" data-slab-preset="100">Solid</button>
+          <button class="seg-btn" data-slab-preset="22">X-Ray</button>
+          <button class="seg-btn" data-slab-preset="0">Hide</button>
+        </div>
+        <input id="slab-slider" type="range" min="0" max="100" value="100" />
+      </div>
+
+      <div>
+        <div class="sec-head"><span>Fluted Cladding</span></div>
+        <div class="seg-row">
+          <button class="seg-btn" data-clad="closed">Closed</button>
+          <button class="seg-btn" data-clad="cutaway">Cutaway</button>
+          <button class="seg-btn" data-clad="hidden">Hidden</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-head"><span>Explode DFM</span><span id="explode-val" class="sec-val">0%</span></div>
+        <input id="explode-slider" type="range" min="0" max="100" value="0" />
+      </div>
+
+      <div class="toggle-row">
+        <button id="toggle-room" class="tog-btn">Room &amp; Chairs</button>
+        <button id="toggle-dims" class="tog-btn">Callouts [D]</button>
+      </div>
+    </aside>
+
+    <section id="dock" class="glass">
+      <div id="mode-tabs"></div>
+      <div class="transport-row">
+        <button id="play-btn" title="Play / Pause [Space]">&#10074;&#10074;</button>
+        <div class="scrubber-wrap">
+          <div id="scrubber-ticks"></div>
+          <input id="scrubber" type="range" min="0" max="1000" value="0" />
+        </div>
+        <div id="time-readout">00.0s / 08.0s</div>
+        <div class="speed-group">
+          <button class="spd-btn" data-speed="0.5">0.5&times;</button>
+          <button class="spd-btn active" data-speed="1">1&times;</button>
+          <button class="spd-btn" data-speed="2">2&times;</button>
+        </div>
+      </div>
+    </section>
+
+    <button id="hud-toggle" class="glass" title="Toggle HUD [H]">HUD [H]</button>
+  </div>
+
+  <!-- BUNDLE_INJECT -->
+</body>
+</html>
