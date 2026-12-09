@@ -8,9 +8,11 @@ This repository captures the vision, market research, cross-domain mechanism sur
 
 ---
 
-## Mark 1 — 4-Corner Pallet-Subway Dining & Card Table (Interactive 3D Studio)
+## Mark 1 — Interactive Visualizations (`https://derekbreden.github.io/shuffler/`)
 
-> **Launch 3D Studio:** Open [`web/index.html`](web/index.html) locally in any browser (zero CDN, zero build step) — boots into **Live Table** interactive mode from the **South Seat**: click any deck to send, click any empty bronze door to receive from any seat in any sequence (`Pitch (2)`, `Nerts (4)`, `Solo (1)`), hit `X` for non-interrupting X-Ray or `V` for Vault Cutaway mid-motion, zoom down to `220 mm` macro, or switch to zero-jump **Showcase Demos** (`Dining`, `Pitch 2-Deck`, `Nerts 4-Deck`, `54-Slot Shuffle`, `5-Sec Pull`) and 9-layer Exploded DFM.
+> **Live GitHub Pages Hub:** **[derekbreden.github.io/shuffler](https://derekbreden.github.io/shuffler/)** (also launchable locally via [`web/index.html`](web/index.html) — zero CDNs, zero build step):
+> 1. **[4-Corner Pallet-Subway 3D Studio](https://derekbreden.github.io/shuffler/subway-3d/)** ([`web/subway-3d/index.html`](web/subway-3d/index.html)) — Live Table interactive mode from 4 seated POVs: click any deck to send, click any empty bronze door to receive in any sequence (`Pitch (2)`, `Nerts (4)`, `Solo (1)`), toggle instant X-Ray (`X`) or Vault Cutaway (`V`), or scrub zero-jump Showcase Demos & 9-layer Exploded DFM.
+> 2. **[Core Shuffler Cross-Sectional Physics Twin](https://derekbreden.github.io/shuffler/shuffler-physics/)** ([`web/shuffler-physics/index.html`](web/shuffler-physics/index.html)) — Static `X–Z` cross-section of the `286 × 260 mm` Core Shuffler Blade with a `3.2×` optical contact loupe, 3-level drill-down (`Phase` → `Card Trip` → `13 Surface-Pair Contacts`), 3 deck tribology profiles (`Bicycle Linen`, `Worn Pitch`, `Kem Plastic`), double-feed fault injection (`C3` FRR clutch arrest & `C6` `300 kHz` Murata retract recovery), and condensed RP2350 program sequence & execution console.
 
 | Seated POV · Click Deck to Send | Click Empty Bronze Door to Receive | Live Pitch Swap · Subway X-Ray |
 | :---: | :---: | :---: |
@@ -74,9 +76,10 @@ Full design target, mechanism trade-offs, and suggested first benchtop rigs: [`d
 | --- | --- |
 | [`VISION.md`](VISION.md) | Derek's verbatim vision statement — the starting anchor for every human and agent working in this repo |
 | [`AGENTS.md`](AGENTS.md) | Autonomous garage-manufacturing engineering instructions for agents working in this checkout |
-| [`web/index.html`](web/index.html) | **Self-contained Interactive 3D Three.js Studio** (source in [`web/src/`](web/src/), docs in [`web/README.md`](web/README.md)) |
+| [`web/index.html`](web/index.html) | **GitHub Pages Visualizations Hub** (`https://derekbreden.github.io/shuffler/`) pointing to [`web/subway-3d/`](web/subway-3d/index.html) and [`web/shuffler-physics/`](web/shuffler-physics/index.html) (sources in [`web/src/`](web/src/), docs in [`web/README.md`](web/README.md)) |
 | [`specs/four_corner_subway.json`](specs/four_corner_subway.json) | Single-source millimeter CAD, kinematics, acoustics, BOM, and 3D studio schema |
 | [`sims/verify_master_integration.py`](sims/verify_master_integration.py) | 42-gate automated 3D AABB collision sweep, hydraulic, FEA stiffness, acoustic, canine-safe & battery verifier |
+| [`sims/verify_cross_section_physics.py`](sims/verify_cross_section_physics.py) | 35-gate Core Shuffler `X–Z` cross-section geometry, roller-pitch overlap, 3-deck tribology, Brekhovskikh `300 kHz` acoustics & 109-run permutation bijection verifier |
 | [`sims/fuzz_verify_machine.py`](sims/fuzz_verify_machine.py) | 500-scenario randomized multi-seat interactive concurrency, interlock & `0.000 mm` handoff continuity fuzzer |
 | [`docs/four-corner-pallet-subway.md`](docs/four-corner-pallet-subway.md) | Reconciled Chief Mechanical Integrator master specification + 5 specialist studies in [`docs/studies/subway/`](docs/studies/subway/) |
 | [`docs/tradeoff-study.md`](docs/tradeoff-study.md) | **7-agent Chief Architect synthesis & red-team study** — 6 non-obvious discoveries (dethroning soft-gripper for the 188 mm 54-slot drum, top-slot acoustic leak, LVP wobble physics, standby cliff, canine-safe gate, RP2350 zero-radio silicon) + 6-decision recommendation matrix (with 6 full specialist reports in [`docs/studies/`](docs/studies/)) |

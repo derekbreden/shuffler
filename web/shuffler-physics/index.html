@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Core Shuffler Blade — Cross-Sectional Card Physics & Programmed Digital Twin</title>
+  <style>
+    :root {
+      --bg-page: #161412;
+      --bg-canvas: #13110f;
+      --bg-elevated: #1c1916;
+      --glass-bg: rgba(18, 16, 14, 0.86);
+      --glass-bg-strong: rgba(24, 21, 18, 0.94);
+      --glass-border: rgba(201, 159, 104, 0.22);
+      --glass-border-subtle: rgba(201, 159, 104, 0.12);
+      --glass-border-hi: rgba(255, 184, 92, 0.62);
+
+      --ink-primary: #f4efe6;
+      --ink-secondary: #b5aa9c;
+      --ink-muted: #867c71;
+
+      --bronze: #c99f68;
+      --amber: #ffb85c;
+      --amber-soft: rgba(255, 184, 92, 0.16);
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --coral: #fb7185;
+
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* 48px Slim Top Header */
+    #topbar {
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      background: var(--glass-bg-strong);
+      border-bottom: 1px solid var(--glass-border);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .tb-left, .tb-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--amber);
+      background: rgba(255, 184, 92, 0.11);
+      border: 1px solid rgba(255, 184, 92, 0.34);
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .back-link:hover {
+      background: rgba(255, 184, 92, 0.22);
+      border-color: var(--glass-border-hi);
+    }
+    .tb-title {
+      font-size: 10.8px;
+      font-weight: 700;
+      letter-spacing: 0.10em;
+      color: var(--bronze);
+      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tb-div {
+      width: 1px;
+      height: 18px;
+      background: var(--glass-border);
+      flex-shrink: 0;
+    }
+    .seg-grp {
+      display: inline-flex;
+      padding: 2px;
+      gap: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--glass-border-subtle);
+    }
+    .seg-b {
+      padding: 3px 7px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 10.2px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 130ms ease;
+    }
+    .seg-b:hover { color: var(--ink-primary); }
+    .seg-b.active {
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .act-btn {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-primary);
+      font-size: 10.2px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 130ms ease;
+    }
+    .act-btn:hover { border-color: var(--glass-border-hi); color: var(--amber); }
+    .act-btn.fault-on {
+      border-color: rgba(251, 113, 133, 0.65);
+      background: rgba(251, 113, 133, 0.16);
+      color: #fda4af;
+    }
+
+    /* Main Workspace Grid (66% Left Stage + Dock | 34% Right Inspector + Console) */
+    #workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 460px;
+      gap: 10px;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    #left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    /* Cross-Section Canvas Stage */
+    #stage-card {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+    #cross-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .stage-overlay-tl {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(18, 16, 14, 0.86);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      font-size: 10.5px;
+      pointer-events: none;
+    }
+    .st-pill-phase {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--amber);
+    }
+    .st-pill-trip {
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+    .st-pill-sep { color: var(--ink-muted); }
+
+    .stage-overlay-tr {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ov-grp {
+      display: inline-flex;
+      padding: 2px;
+      gap: 2px;
+      border-radius: 8px;
+      background: rgba(18, 16, 14, 0.86);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+    }
+    .ov-btn {
+      padding: 3px 7px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 9.8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ov-btn:hover { color: var(--ink-primary); }
+    .ov-btn.active { background: var(--amber-soft); color: var(--amber); }
+
+    /* Bottom 3-Level Drill-Down Stepper Dock */
+    #stepper-dock {
+      flex-shrink: 0;
+      padding: 8px 11px 9px;
+      border-radius: 13px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .dock-row1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .level-switch {
+      display: inline-flex;
+      padding: 2px;
+      gap: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+    }
+    .lvl-btn {
+      padding: 4px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 10.6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 130ms ease;
+    }
+    .lvl-btn:hover { color: var(--ink-primary); }
+    .lvl-btn.active {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    .transport {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tr-btn {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-primary);
+      font-size: 10.6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tr-btn:hover { border-color: var(--glass-border-hi); color: var(--amber); }
+    .tr-btn.play {
+      background: var(--amber-soft);
+      border-color: var(--glass-border-hi);
+      color: var(--amber);
+      min-width: 68px;
+    }
+    .rate-grp { display: inline-flex; gap: 2px; }
+    .rate-btn {
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      cursor: pointer;
+    }
+    .rate-btn.active {
+      background: var(--amber-soft);
+      border-color: var(--glass-border-hi);
+      color: var(--amber);
+    }
+
+    /* Row 2: Clickable 13-Pill Surface-Pair Contact Rail */
+    .contact-rail {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .rail-lbl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      padding-right: 3px;
+      flex-shrink: 0;
+    }
+    .rail-sep { width: 1px; height: 15px; background: var(--glass-border); margin: 0 3px; flex-shrink: 0; }
+    .c-pill {
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(201, 159, 104, 0.18);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 120ms ease;
+    }
+    .c-pill:hover { color: var(--ink-primary); border-color: var(--glass-border-hi); }
+    .c-pill.active {
+      background: rgba(255, 184, 92, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+      box-shadow: 0 0 8px rgba(255, 184, 92, 0.28);
+    }
+    .c-pill.rec {
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fda4af;
+    }
+    .c-pill.rec.active {
+      background: rgba(251, 113, 133, 0.24);
+      border-color: var(--coral);
+      color: #ffe4e6;
+    }
+
+    /* Row 3: Continuous Level-Scoped Scrubber */
+    .scrub-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .scrub-scope {
+      font-family: var(--font-mono);
+      font-size: 9.6px;
+      color: var(--bronze);
+      flex-shrink: 0;
+      min-width: 96px;
+    }
+    #scrubber {
+      flex: 1;
+      accent-color: var(--amber);
+      height: 4px;
+      cursor: pointer;
+    }
+    #time-readout {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+      min-width: 112px;
+      text-align: right;
+    }
+
+    /* Right Engineering & Console Sidebar */
+    #right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      min-width: 0;
+    }
+    .side-card {
+      border-radius: 14px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #inspector-card {
+      flex: 0 0 auto;
+      padding: 10px 12px;
+      gap: 7px;
+    }
+    #console-card {
+      flex: 1 1 0;
+      padding: 10px 12px;
+      gap: 7px;
+      min-height: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .eyebrow {
+      font-size: 9.2px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bronze);
+    }
+    .insp-badge {
+      font-family: var(--font-mono);
+      font-size: 9.2px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .insp-badge.st-pass { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .insp-badge.st-arrest, .insp-badge.st-warn { background: rgba(255, 184, 92, 0.16); color: var(--amber); border: 1px solid rgba(255, 184, 92, 0.45); }
+    .insp-badge.st-fault { background: rgba(251, 113, 133, 0.18); color: var(--coral); border: 1px solid rgba(251, 113, 133, 0.55); }
+
+    .insp-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    #insp-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--amber-soft);
+      border: 1px solid var(--glass-border-hi);
+      color: var(--amber);
+    }
+    #insp-title {
+      font-size: 12.2px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .surf-pair {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+    }
+    .surf-chip {
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border-subtle);
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .surf-vs { color: var(--bronze); font-weight: 700; font-size: 10px; }
+
+    #insp-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .kpi-cell {
+      padding: 4px 7px;
+      border-radius: 7px;
+      background: rgba(14, 12, 10, 0.65);
+      border: 1px solid rgba(201, 159, 104, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .kpi-k { font-size: 8.6px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 700; }
+    .kpi-v.c-cyan { color: var(--cyan); }
+    .kpi-v.c-emerald { color: var(--emerald); }
+    .kpi-v.c-amber { color: var(--amber); }
+    .kpi-v.c-coral { color: var(--coral); }
+    .kpi-v.c-ink { color: var(--ink-primary); }
+
+    #insp-eq {
+      font-family: var(--font-mono);
+      font-size: 9.4px;
+      line-height: 1.35;
+      color: var(--ink-secondary);
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: rgba(14, 12, 10, 0.55);
+      border-left: 2px solid var(--bronze);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .scope-wrap {
+      height: 82px;
+      border-radius: 8px;
+      border: 1px solid rgba(201, 159, 104, 0.18);
+      overflow: hidden;
+      background: #0e0c0a;
+    }
+    #scope-canvas { display: block; width: 100%; height: 100%; }
+
+    /* Console Card: Condensed 54-Card Sequence Matrix + Scrollable Execution Log */
+    .con-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 9.4px;
+      color: var(--ink-secondary);
+    }
+    .match-pill {
+      font-family: var(--font-mono);
+      font-size: 9.2px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .match-pill.run { background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .match-pill.ok { background: rgba(52, 211, 153, 0.16); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.45); }
+    .match-pill.warn { background: rgba(251, 113, 133, 0.18); color: var(--coral); border: 1px solid rgba(251, 113, 133, 0.55); }
+
+    .matrix-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.2px;
+      color: var(--ink-muted);
+    }
+    #seq-matrix {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .seq-chip {
+      padding: 2px 1px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.025);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.05;
+      cursor: pointer;
+      transition: transform 100ms ease, border-color 120ms ease;
+    }
+    .seq-chip:hover { border-color: var(--amber); transform: scale(1.06); z-index: 2; }
+    .sc-card { font-family: var(--font-mono); font-size: 8.8px; font-weight: 700; }
+    .sc-slot { font-family: var(--font-mono); font-size: 7.4px; color: var(--ink-muted); }
+
+    .seq-chip[data-state="QUEUED"] { opacity: 0.48; }
+    .seq-chip[data-state="ACTIVE_LOAD"],
+    .seq-chip[data-state="ACTIVE_UNLOAD"] {
+      opacity: 1;
+      background: rgba(255, 184, 92, 0.24);
+      border-color: var(--amber);
+      box-shadow: 0 0 8px rgba(255, 184, 92, 0.35);
+    }
+    .seq-chip[data-state="IN_DRUM"] {
+      opacity: 0.92;
+      background: rgba(56, 189, 248, 0.11);
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+    .seq-chip[data-state="VERIFIED"] {
+      opacity: 1;
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.42);
+    }
+    .seq-chip[data-state="FAULT_ACTIVE"] {
+      opacity: 1;
+      background: rgba(251, 113, 133, 0.26);
+      border-color: var(--coral);
+    }
+    .seq-chip[data-state="FAULT_RECOVERED"] {
+      opacity: 1;
+      background: rgba(52, 211, 153, 0.12);
+      border-color: var(--amber);
+    }
+
+    #console-log {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      background: #0d0b0a;
+      border: 1px solid rgba(201, 159, 104, 0.16);
+      border-radius: 8px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(201, 159, 104, 0.32) transparent;
+    }
+    #console-log::-webkit-scrollbar { width: 6px; }
+    #console-log::-webkit-scrollbar-track { background: transparent; }
+    #console-log::-webkit-scrollbar-thumb {
+      background: rgba(201, 159, 104, 0.28);
+      border-radius: 999px;
+    }
+    #console-log::-webkit-scrollbar-thumb:hover { background: rgba(255, 184, 92, 0.50); }
+    .log-row {
+      display: grid;
+      grid-template-columns: 44px 66px 38px 1fr;
+      gap: 4px;
+      align-items: baseline;
+      padding: 3px 5px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 9.2px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .log-row:hover { background: rgba(255, 255, 255, 0.04); }
+    .log-row.active {
+      background: rgba(255, 184, 92, 0.14);
+      color: var(--ink-primary);
+      outline: 1px solid rgba(255, 184, 92, 0.38);
+    }
+    .lg-t { color: var(--ink-muted); }
+    .lg-a { color: var(--bronze); }
+    .lg-s { font-weight: 700; color: var(--cyan); }
+    .log-row.sev-ok .lg-s { color: var(--emerald); }
+    .log-row.sev-warn .lg-s { color: var(--amber); }
+    .log-row.sev-fault .lg-s { color: var(--coral); }
+    .log-row.sev-fault .lg-m { color: #fecdd3; }
+    .lg-m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    @media (max-width: 1320px) {
+      #topbar { height: 44px; padding: 0 8px; }
+      #workspace { grid-template-columns: minmax(0, 1fr) 420px; gap: 8px; padding: 8px; }
+      .scope-wrap { height: 68px; }
+      .sc-card { font-size: 8.2px; }
+      .tb-title { font-size: 9.8px; }
+    }
+    @media (max-width: 1080px) {
+      html, body { height: auto; overflow: auto; }
+      #workspace { grid-template-columns: 1fr; overflow: visible; }
+      #stage-card { height: 540px; }
+      #console-card { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="tb-left">
+        <a class="back-link" href="../index.html">&larr; Visualizations</a>
+        <span class="tb-title">Core Shuffler &middot; X&ndash;Z Cross-Section Physics Twin</span>
+      </div>
+      <div class="tb-right">
+        <div class="seg-grp" id="deck-mat-grp" title="Playing Card Material & Tribology">
+          <button class="seg-b active" data-deck-mat="FRESH_LINEN">Linen</button>
+          <button class="seg-b" data-deck-mat="WORN_PITCH">Worn</button>
+          <button class="seg-b" data-deck-mat="KEM_PLASTIC">Kem</button>
+        </div>
+        <div class="seg-grp" id="deck-size-grp" title="Deck Size & Active Drum Slots">
+          <button class="seg-b active" data-deck-size="PITCH_54">54&middot;Pitch</button>
+          <button class="seg-b" data-deck-size="STD_52">52&middot;Std</button>
+          <button class="seg-b" data-deck-size="QUICK_12">12&middot;Study</button>
+        </div>
+        <div class="seg-grp" id="speed-grp" title="Drum Speed & Acoustic Mode">
+          <button class="seg-b active" data-speed="PITCH_45">45 RPM</button>
+          <button class="seg-b" data-speed="NERTS_110">110 RPM</button>
+        </div>
+        <span class="tb-div"></span>
+        <button class="act-btn" id="btn-reseed" title="Generate Fresh Hardware-TRNG Permutation [R]">&#8635; Re-Seed</button>
+        <button class="act-btn" id="btn-fault" title="Cycle Double-Feed Fault Injection [D]">Fault: Nominal</button>
+      </div>
+    </header>
+
+    <main id="workspace">
+      <section id="left-col">
+        <div id="stage-card">
+          <canvas id="cross-canvas"></canvas>
+
+          <div class="stage-overlay-tl">
+            <span class="st-pill-phase" id="hud-phase">P1 · LOAD</span>
+            <span class="st-pill-sep">|</span>
+            <span class="st-pill-trip" id="hud-trip">Card #01 A♠ → Slot S42</span>
+          </div>
+
+          <div class="stage-overlay-tr">
+            <div class="ov-grp" title="Viewport Mode [Z]">
+              <button class="ov-btn active" data-view="static_loupe">Static + 3.2&times; Loupe</button>
+              <button class="ov-btn" data-view="static_full">Static Full</button>
+              <button class="ov-btn" data-view="zoom_stage">Zoom Stage</button>
+            </div>
+            <div class="ov-grp" title="Blueprint Layer Toggles">
+              <button class="ov-btn active" data-tog="vectors" title="Force Vectors [F]">F</button>
+              <button class="ov-btn active" data-tog="grid" title="mm Drafting Grid [G]">G</button>
+              <button class="ov-btn" data-tog="pitches" title="Roller Pitch Overlap [P]">P</button>
+              <button class="ov-btn active" data-tog="labels" title="Part Labels [L]">L</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="stepper-dock">
+          <div class="dock-row1">
+            <div class="level-switch" title="Drill-Down Granularity [1 / 2 / 3]">
+              <button class="lvl-btn" data-level="1">1 &middot; Phase</button>
+              <button class="lvl-btn" data-level="2">2 &middot; Card Trip</button>
+              <button class="lvl-btn active" data-level="3">3 &middot; Surface Contact</button>
+            </div>
+            <div class="transport">
+              <button class="tr-btn" id="btn-reset" title="Jump to Start">&#9198;</button>
+              <button class="tr-btn" id="btn-prev" title="Previous at Selected Level [&larr;]">&#9664; Prev</button>
+              <button class="tr-btn play" id="btn-play" title="Play / Pause [Space]">&#9654; Play</button>
+              <button class="tr-btn" id="btn-next" title="Next at Selected Level [&rarr;]">Next &#9654;</button>
+            </div>
+            <div class="rate-grp" title="Playback Speed [ [ / ] ]">
+              <button class="rate-btn" data-rate="0.25">0.25&times;</button>
+              <button class="rate-btn" data-rate="0.5">0.5&times;</button>
+              <button class="rate-btn active" data-rate="1">1&times;</button>
+              <button class="rate-btn" data-rate="2">2&times;</button>
+              <button class="rate-btn" data-rate="4">4&times;</button>
+            </div>
+          </div>
+
+          <div class="contact-rail" id="contact-rail"></div>
+
+          <div class="scrub-row">
+            <span class="scrub-scope" id="scrub-scope">CONTACT C3</span>
+            <input id="scrubber" type="range" min="0" max="1000" value="500" />
+            <span id="time-readout">00.00s / 48.95s</span>
+          </div>
+        </div>
+      </section>
+
+      <aside id="right-col">
+        <section class="side-card" id="inspector-card">
+          <div class="card-head">
+            <span class="eyebrow">Active Surface-Pair Physics</span>
+            <span class="insp-badge st-pass" id="insp-status">NOMINAL</span>
+          </div>
+          <div class="insp-title-row">
+            <span id="insp-tag">C3</span>
+            <span id="insp-title">Ricoh FRR Singulation Nip</span>
+          </div>
+          <div class="surf-pair">
+            <span class="surf-chip" id="insp-surf-a">R2 Upper Feed</span>
+            <span class="surf-vs">&harr;</span>
+            <span class="surf-chip" id="insp-surf-b">R3 Brake Clutch</span>
+          </div>
+          <div id="insp-kpis"></div>
+          <div id="insp-eq"></div>
+          <div class="scope-wrap">
+            <canvas id="scope-canvas"></canvas>
+          </div>
+        </section>
+
+        <section class="side-card" id="console-card">
+          <div class="card-head">
+            <span class="eyebrow">RP2350 Program &amp; Execution Console</span>
+            <span class="match-pill run" id="con-match">EXECUTING P1</span>
+          </div>
+          <div class="con-meta">
+            <span id="con-seed">SEED 0x4A9F21C8 · 54 CARDS</span>
+            <span id="con-seq-stats">Placed 0/54 · Verified 0/54</span>
+          </div>
+          <div class="matrix-head">
+            <span>Condensed Sequence Plan (click any card to jump)</span>
+            <div class="seg-grp">
+              <button class="seg-b active" data-matrix-sort="target">Target S0–53</button>
+              <button class="seg-b" data-matrix-sort="pick">Pick #1–54</button>
+            </div>
+          </div>
+          <div id="seq-matrix"></div>
+          <div id="console-log"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+(()=>{var ge=Math.PI/180,Tt=180/Math.PI,S=Object.freeze({frame:{units:"mm",plane:"X-Z (Y=0)",xEast:"+X",zUp:"+Z",viewBox:{xMin:-136,xMax:168,zMin:306,zMax:586}},shell:{outer:{xMin:-127,xMax:159,zMin:315,zMax:575,w:286,h:260},inner:{xMin:-124,xMax:156.5,zMin:318,zMax:573},walls:{floor:3,west:3,east:2.5,lid:2},bobbins:[{x:-98,z:338},{x:130,z:338}],pogoDock:{x:-128,z:375},westBackstopX:-122.2,vaultAttenuationDb:33.7},card:{L:63.5,W:88.9,areaM2:.00564515,g:9.80665},drum:{cx:43,cz:415,nSlots:54,slotStepRad:Math.PI*2/54,finT:.63,grooveWidthY:14,jKgM2:.0024,rStator:19,rHubAl:29.2,rHub:30.5,rCardIn:31.25,rSlotCard:63,rDrum:94.2,rCardOut:94.75,rShroudIn:96,rShroudOut:97,slotWidths:{root:2.77,stop:2.92,mouth:10.33},stamping:"CW"},combs:{xIn:55,xOut:-90,zFeedTop:551.9,zStackTop:415,zStage:531,zPalletBot:518,inPalletX:[21,89],outPalletX:[-124,-56],fingersLocalX:[[-23.5,-16.5],[-4.5,4.5],[16.5,23.5]],inCardX:[23.25,86.75],outCardSquaredX:[-122.2,-58.7]},spline:{xFrrNip:107.86,zFrrNip:551.9,rChute:38,chuteCx:107.86,chuteCz:513.9,chuteHalfGap:1.2,chuteWallT:1.5,phiEntryRad:.6632470907,phiEntryDeg:38.001259,alphaEndRad:2.4783455629,alphaEndDeg:141.998741,pExitX:131.2558,pExitZ:483.9561,rExit:112.0001,peelL1:52.86,peelL2:94.1771,throatToShroud:15.0001,throatToMouth:17.8001,peelL3Seat:49.0001,peelL3Hub:81.5001,sCEnd:147.0371,sSeat:196.0373,sHub:228.5373},loadStations:{sPick:13,sVeml:38.5,sFrr:52.86,sMid:104.4486,alphaMidDeg:77.7845,rMurata:111,sMurata:148.0372,rLaunch:103,sLaunch:156.0372,rWaitLe:98.5,sWaitLe:160.5372,sWaitCenter:128.7873,sMouth:164.8372,sReleaseCenter:187.7873,pitchesMm:{p12:39.86,p23:51.59,p34:51.59,minOverlap:11.91},gt2Teeth:{r1Pick:36,r2Feed:36,r4Mid:17,r5Launch:15},gt2SpeedRatio:{r2:1,r4:1.0031,r5:1.0105}},rollers:{R1_Pick:{cx:68,cz:561.4,r:9.5,od:19,mat:"EPDM 50A",fn:1,retractCx:6,retractCz:561.4},R2_FRR_Feed:{cx:107.86,cz:561.4,r:9.5,od:19,mat:"EPDM 50A",fn:2},R3_FRR_Brake:{cx:107.86,cz:542.4,r:9.5,od:19,mat:"Ricoh PA03670-0001",fn:2,tauSlipMNm:15.2,fSlipN:1.6},R4_Mid_Out:{cx:149.398,cz:522.893,r:4.5,od:9,mat:"Urethane 55A Idler",fn:1.2},R4_Mid_In:{cx:140.602,cz:520.988,r:4.5,od:9,mat:"Urethane 55A GT2",fn:1.2},R5_Lch_Out:{cx:126.626,cz:475.263,r:4,od:8,mat:"Urethane 55A Twin Y=\xB124",fn:1.2},R5_Lch_In:{cx:121.701,cz:481.567,r:4,od:8,mat:"Urethane 55A GT2 Y=\xB124",fn:1.2},R6_Exit_Low:{cx:-55,cz:413.75,r:2.75,od:5.5,mat:"Silicone 35A Driven",vMmS:280},R7_Exit_Sq:{cx:-118.2,cz:418.5,r:3,od:6,mat:"Sponge Silicone 35A",fn:.22,tauLimitMNm:.75,vMmS:240,zBot:415.5}},sensors:{veml3328:{cx:93.5,cz:556.5,w:4,h:4,opalMm:2},murata:{freqKhz:300,sigmaUs:35,canineSidelobeDbc:-283.5,bodyW:9.9,bodyH:7.3,beamDia:6,airGapMm:21,threshDb:74,tx:{cx:139.18,cz:472.19},rx:{cx:121.756,cz:494.491},nipMid:{x:130.468,z:483.34}}},unload:{zExit:416.5,zStackTop:415,dropMm:1.5,plow:{rStart:30.8,rTip:94,dThetaDeg:55,thetaStartDeg:124.085667,thetaEndDeg:179.085667,k:1.16235437,alphaPDeg:49.293838,bladeT:1.5,bladeWidthY:10,pivot:{x:-80,z:420},retractDeg:39,startPt:{x:25.739,z:440.509},tipPt:{x:-50.988,z:416.5}},bridge:{xMin:-57.8,xMax:-52.2,zBot:414.6,zTop:416.35},r6ToR7PitchMm:63.2,xTeExit:-50.988,xLeExit:-114.488,xTeSquared:-58.7,xLeSquared:-122.2},decks:{FRESH_LINEN:{id:"FRESH_LINEN",label:"Bicycle Linen",short:"Linen",tMm:.305,E_GPa:4.5,sigmaY_MPa:45,muCc:.28,mG:1.78,curlMm:.2,muFeed:1.45,muBrake:1.35,muUreth:1.35,muSil35:1.45,muPtfe:.08,muAl:.24,muSs:.16,cZ_ms:360,alphaNpM:450,airGapUm:25,murataDb:{c0:.16,c1:53.31,c2:95.21},fCrN:2.32,combZ:{inStart:535.43,inEnd:551.6,outEnd:398.53}},WORN_PITCH:{id:"WORN_PITCH",label:"Worn Pitch",short:"Worn",tMm:.34,E_GPa:3.2,sigmaY_MPa:32,muCc:.54,mG:1.86,curlMm:1.8,muFeed:1.32,muBrake:1.24,muUreth:1.22,muSil35:1.32,muPtfe:.11,muAl:.35,muSs:.19,cZ_ms:310,alphaNpM:600,airGapUm:35,murataDb:{c0:.16,c1:50.49,c2:92.52},fCrN:2.28,combZ:{inStart:533.54,inEnd:551.56,outEnd:396.64}},KEM_PLASTIC:{id:"KEM_PLASTIC",label:"Kem Plastic",short:"Kem",tMm:.285,E_GPa:2.9,sigmaY_MPa:48,muCc:.22,mG:2.05,curlMm:.1,muFeed:1.25,muBrake:1.18,muUreth:1.15,muSil35:1.25,muPtfe:.07,muAl:.21,muSs:.15,cZ_ms:1850,alphaNpM:180,airGapUm:18,murataDb:{c0:.16,c1:58.54,c2:102.73},fCrN:1.22,combZ:{inStart:536.51,inEnd:551.62,outEnd:399.61}}},speedProfiles:{PITCH_45:{id:"PITCH_45",label:"45 RPM Quiet",short:"45 RPM",rpm:45,omegaLim:45*Math.PI*2/60,alphaLim:48,jerkLim:1200,vFeedMmS:240,unloadRpm:7.5,vPlowExitMmS:85.8,tUnloadRevSec:8,tCalSec:.5,tPlowSec:.55,tStageSec:.8,dbaBare:48,dbaSealed:14.3,centripetalG:.214,meanSlewMs:519.5,peakTorqueMNm:115.2},NERTS_110:{id:"NERTS_110",label:"110 RPM Fast",short:"110 RPM",rpm:110,omegaLim:110*Math.PI*2/60,alphaLim:125,jerkLim:5500,vFeedMmS:450,unloadRpm:12.5,vPlowExitMmS:143,tUnloadRevSec:4.8,tCalSec:.35,tPlowSec:.35,tStageSec:.59,dbaBare:54.5,dbaSealed:20.8,centripetalG:1.28,meanSlewMs:296.6,peakTorqueMNm:300}}}),kt=Math.hypot(S.spline.chuteCx-S.drum.cx,S.spline.chuteCz-S.drum.cz),fe=Math.acos(S.spline.rChute/kt)-Math.atan2(S.spline.chuteCx-S.drum.cx,S.spline.chuteCz-S.drum.cz),$e=Math.PI-fe,Ke=S.spline.chuteCx+S.spline.rChute*Math.sin(fe),qe=S.spline.chuteCz-S.spline.rChute*Math.cos(fe),lt=Math.hypot(Ke-S.drum.cx,qe-S.drum.cz),We=S.spline.xFrrNip-S.combs.xIn,Ct=S.spline.rChute*$e,Ge=We+Ct,vt=lt-S.drum.rSlotCard,nt=Ge+vt,ve=S.unload.plow.thetaStartDeg*ge,Ve=S.unload.plow.thetaEndDeg*ge,Ae=S.unload.plow.dThetaDeg*ge;function te(c,e,v){return c<e?e:c>v?v:c}function ie(c,e,v){return c+(e-c)*v}function Te(c){let e=te(c,0,1);return e*e*(3-2*e)}function Ee(c){let e=S.spline,v=S.drum;if(c<=We)return{x:S.combs.xIn+c,z:e.zFrrNip,tx:1,tz:0,nx:0,nz:1,curvature:0};if(c<=Ge){let I=(c-We)/e.rChute,A=Math.cos(I),L=-Math.sin(I);return{x:e.chuteCx+e.rChute*Math.sin(I),z:e.chuteCz+e.rChute*Math.cos(I),tx:A,tz:L,nx:Math.sin(I),nz:Math.cos(I),curvature:1/e.rChute}}let T=lt-(c-Ge),o=Math.cos(fe),$=Math.sin(fe);return{x:v.cx+T*o,z:v.cz+T*$,tx:-o,tz:-$,nx:-$,nz:o,curvature:0}}function Xe(c,e,v=32,T=0){let o=new Array(v),$=S.card.L*.5,I=e?e.tMm:.305;for(let A=0;A<v;A++){let L=A/(v-1),R=c-$+L*S.card.L,G=Ee(R),n=.5*I*G.curvature;o[A]={x:G.x+G.nx*T,z:G.z+G.nz*T,tx:G.tx,tz:G.tz,nx:G.nx,nz:G.nz,curvature:G.curvature,strainPct:n*100,s:R}}return o}function Ye(c,e=0){let v=S.unload.plow,T=S.drum,o=ve+te(c,0,1)*Ae,$=v.rStart*Math.exp(v.k*(o-ve)),I=T.cx+$*Math.cos(o),A=T.cz+$*Math.sin(o);if(e>1e-4){let L=e*v.retractDeg*ge,R=I-v.pivot.x,G=A-v.pivot.z,n=Math.cos(L),k=Math.sin(L);I=v.pivot.x+R*n-G*k,A=v.pivot.z+R*k+G*n}return{x:I,z:A,r:$,th:o}}function ye(c,e,v,T,o=12){let $=new Array(o),I=v-c,A=T-e,L=Math.hypot(I,A)||1,R=I/L,G=A/L,n=-G,k=R;for(let oe=0;oe<o;oe++){let ue=oe/(o-1);$[oe]={x:c+I*ue,z:e+A*ue,tx:R,tz:G,nx:n,nz:k,curvature:0,strainPct:0}}return $}var Se=Object.freeze({"M0.1":{tag:"M0.1",phase:"P0",kind:"setup",title:"TRNG Fisher-Yates Program Plan",surfaceA:"RP2350B ROSC TRNG + SHA-256",surfaceB:"54-Slot Inverse Map S[k]",focal:{x:43,z:415},scopeType:"plan"},"M0.2":{tag:"M0.2",phase:"P0",title:"Input Comb Stage & Pick Bail Engage",surfaceA:"Input Comb 304L Tr6\xD72 Elevator",surfaceB:"R1 Pick Bail (X=6 \u2192 68 mm)",focal:{x:64,z:551.9},scopeType:"bar"},"M0.3":{tag:"M0.3",phase:"P0",title:"GM4108 Drum Index to First Slot",surfaceA:"GM4108 12-Coil Stationary Stator",surfaceB:"AS5048A 14-Bit Magnetic Encoder",focal:{x:43,z:415},scopeType:"scurve"},C1:{tag:"C1",phase:"P1",kind:"load",s0:0,s1:6.75,title:"Input Stack Breakaway Shear",surfaceA:"Top Card Bottom Face",surfaceB:"Card #2 Top / 304L Input Comb",focal:{x:55,z:551.9},scopeType:"frr_bar"},C2:{tag:"C2",phase:"P1",kind:"load",s0:6.75,s1:21.11,title:"Pick Roller Drive + VEML3328 Pass",surfaceA:"R1 Pick \xD819 EPDM 50A (HF0612)",surfaceB:"Top Card Back + VEML3328 Opal",focal:{x:76,z:555},scopeType:"frr_bar"},C3:{tag:"C3",phase:"P1",kind:"load",s0:21.11,s1:52.86,title:"Ricoh FRR Singulation Nip",surfaceA:"R2 Upper Feed \xD819 (F_N=2.0 N)",surfaceB:"R3 Brake PA03670-0001 (15.2 mN\xB7m)",focal:{x:107.86,z:551.9},scopeType:"frr_cmp"},C4:{tag:"C4",phase:"P1",kind:"load",s0:52.86,s1:72.7,title:"PTFE R=38 mm C-Chute Bending Arc",surfaceA:"Outer Skived-PTFE Wall (R=38)",surfaceB:"Flexing Card Spine (\u03B5=0.40%)",focal:{x:132.3,z:543},scopeType:"strain"},C5:{tag:"C5",phase:"P1",kind:"load",s0:72.7,s1:115.29,title:"Mid-Turn Pinch (77.8\xB0 \xB7 +11.9 mm Ovlp)",surfaceA:"R4_In \xD89 GT2 17T (+0.31%)",surfaceB:"R4_Out \xD89 Urethane Idler (1.2 N)",focal:{x:145,z:521.9},scopeType:"pitch"},C6:{tag:"C6",phase:"P1",kind:"load",s0:115.29,s1:128.7873,title:"300 kHz Murata Gate & Dual Wait Hold",surfaceA:"Murata MA300D1-1 TX\u2194RX (21 mm)",surfaceB:"Dead-Flat Card (R_LE=98.5 mm)",focal:{x:130.5,z:483.3},scopeType:"us300k"},R1:{tag:"R1",phase:"P1",kind:"recovery",s0:128.7873,s1:21.11,title:"FAULT R1 \xB7 Synchronized Reverse-Retract",surfaceA:"R5\u2192R4\u2192R2 Reversed GT2 Train",surfaceB:"Bonded Double-Sheet (2 Cards)",focal:{x:135,z:522},scopeType:"us300k"},R2:{tag:"R2",phase:"P1",kind:"recovery",s0:21.11,s1:52.86,title:"FAULT R2 \xB7 FRR \xB16 mm Micro-Shear Strip",surfaceA:"R2 Dithered Feed (R1 Lifted 0 N)",surfaceB:"Locked R3 15.2 mN\xB7m Brake",focal:{x:107.86,z:551.9},scopeType:"frr_cmp"},R3:{tag:"R3",phase:"P1",kind:"recovery",s0:52.86,s1:128.7873,title:"FAULT R3 \xB7 Solo Re-Feed & 300 kHz Verify",surfaceA:"Murata MA300D1-1 Retry 1/3",surfaceB:"Verified Solo Card (< 74.0 dB)",focal:{x:130.5,z:483.3},scopeType:"us300k"},C7:{tag:"C7",phase:"P1",kind:"load",s0:128.7873,s1:156.0372,title:"Throat Launch \u2192 10.33 mm Drum Funnel",surfaceA:"R5 Twin Outboard \xD88 (Y=\xB124)",surfaceB:"5052-H32 Al Fin Funnel (\u03C6=38\xB0)",focal:{x:120,z:475},scopeType:"vel"},C8:{tag:"C8",phase:"P1",kind:"load",s0:156.0372,s1:187.7873,title:"Al Fin Channel Glide & R5 TE Release",surfaceA:"Twin 0.63 mm 5052 Al Fin Flanks",surfaceB:"86.1% Captured Card (+0.62 g)",focal:{x:94.2,z:455},scopeType:"vel"},C9:{tag:"C9",phase:"P1",kind:"load",s0:187.7873,s1:nt,title:"Shore 40A Hub Cushion & PTFE Shroud",surfaceA:"Card LE \u2192 Shore 40A Hub (R=30.5)",surfaceB:"PTFE Shroud Containment (R=96)",focal:{x:67.6,z:434.2},scopeType:"energy"},"M2.1":{tag:"M2.1",phase:"P2",kind:"setup",title:"Input Comb Stage & Pick Shuttle Retract",surfaceA:"R1 Shuttle \u2192 X=6.0 mm Dead Zone",surfaceB:"Input Comb Z \u2192 531.0 mm",focal:{x:35,z:551.9},scopeType:"bar"},"M2.2":{tag:"M2.2",phase:"P2",kind:"setup",title:"GM4108 Index Fin 0 to 124.09\xB0 Lead-In",surfaceA:"GM4108 FOC Direct Drive",surfaceB:"Fin 0 (S53/S00) @ \u03B8_start",focal:{x:25.7,z:440.5},scopeType:"scurve"},"M2.3":{tag:"M2.3",phase:"P2",kind:"setup",title:"55\xB0 Synchronized 304L Plow Lead-In",surfaceA:"304L Log-Spiral Plow (14 mm Groove)",surfaceB:"PTFE 9:00 Shutter & R7 Engage",focal:{x:-20,z:425},scopeType:"plow"},U1:{tag:"U1",phase:"P3",kind:"unload",title:"9:00 Log-Spiral 304L Plow Cam Lift",surfaceA:"304L Spiral Plow (\u03B1_p=49.29\xB0)",surfaceB:"Card Inner Edge + 5052 Al Fins",focal:{x:-24,z:424},scopeType:"plow"},U2:{tag:"U2",phase:"P3",kind:"unload",title:"Fixed PTFE Bridge + Lower R6 Pull-Out",surfaceA:"Lower R6 \xD85.5 Silicone (280 mm/s)",surfaceB:"PTFE Bridge (X\u2208[-57.8,-52.2])",focal:{x:-55,z:415},scopeType:"vel"},U3:{tag:"U3",phase:"P3",kind:"unload",title:"West-of-Sweep R7 & Backstop Square",surfaceA:"Sponge R7 \xD86 @ (-118.2, 418.5)",surfaceB:"West Backstop X=-122.20 mm",focal:{x:-115,z:417.5},scopeType:"buckle"},U4:{tag:"U4",phase:"P3",kind:"unload",title:"1.50 mm Self-Disengaging Output Drop",surfaceA:"Settling Card (Z: 416.5 \u2192 415.0)",surfaceB:"Output Stack + Tr6\xD72 (-t_card)",focal:{x:-90,z:415},scopeType:"energy"},"M4.1":{tag:"M4.1",phase:"P4",kind:"setup",title:"Plow & R7 Retract East \xB7 Shroud Seal",surfaceA:"304L Plow (+39\xB0 Pivot Retract)",surfaceB:"Output Shaft Clear (X\u2208[-122,-58])",focal:{x:-65,z:420},scopeType:"bar"},"M4.2":{tag:"M4.2",phase:"P4",kind:"setup",title:"Output Comb Tr6\xD72 Lift to Z=531.0 mm",surfaceA:"Output Comb 304L Tr6\xD72 Leadscrew",surfaceB:"Squared Shuffled Deck \u2192 Handoff",focal:{x:-90,z:470},scopeType:"bar"},"M4.3":{tag:"M4.3",phase:"P4",kind:"setup",title:"RP2350B N/N Permutation Audit PASS",surfaceA:"Planned TARGET[0..N-1]",surfaceB:"Physical Output OUT[0..N-1]",focal:{x:-90,z:531},scopeType:"verify"}}),Be=["C1","C2","C3","C4","C5","C6","C7","C8","C9"],Je=["U1","U2","U3","U4"],Ze=["R1","R2","R3"];function ct(c,e,v,T={}){let o=S.decks[e]||S.decks.FRESH_LINEN,$=S.speedProfiles[v]||S.speedProfiles.PITCH_45,I=Se[c]||Se.C1,A=S.card.g,L=o.mG*.001,R=L*A,G=$.vFeedMmS,n=!!T.isFrrArrest,k=!!T.isUsFault,oe=!!T.isRecovered,ue=te(T.subU??.5,0,1),me=1,ee=me+R,ne=o.muCc*ee,X=o.muFeed*me,B=X/ne,Z=2,U=S.rollers.R3_FRR_Brake.fSlipN,Y=o.muFeed*Z,le=o.muBrake*Z,xe=o.muCc*Z,s=Y/U,t=le/U,f=U/xe,p=o.tMm/(2*S.spline.rChute)*100,u=o.E_GPa*1e3*(p/100),M=o.sigmaY_MPa/u,a=Math.exp(o.muPtfe*$e),C=(a-1)*.43,m=o.muUreth*1.2,i=m/Math.max(.02,C),d=A*(Math.sin(fe)-o.muAl*Math.cos(fe)),b=G*1.0105/1e3,_=Math.sqrt(b*b+2*d*.009),P=.5*L*(G/1e3)**2*1e3,N=.5*L*_*_*1e3,K=(Math.PI/2-Math.atan(o.muSs)-Math.atan(o.muAl))*Tt,g=Math.tan(K*ge)/Math.tan(S.unload.plow.alphaPDeg*ge),F=S.rollers.R7_Exit_Sq.fn,y=o.muSil35*F,w=o.muCc*(F+R),H=y/w,V=o.fCrN/y,J=.5*L*.14*.14*1e3,Q=o.id==="FRESH_LINEN"?18:o.id==="WORN_PITCH"?17.7:17.1,E="PASS",O="NOMINAL",l="",h=[],z=[],D={type:I.scopeType};switch(c){case"C1":{l=`F_cc = \u03BC_cc\xB7(F_N+mg) = ${o.muCc.toFixed(2)}\xD7${ee.toFixed(3)} = ${ne.toFixed(3)} N  |  F_pick = ${X.toFixed(2)} N (${B.toFixed(2)}\xD7)`,h=[{k:"F_N Stack",v:`${ee.toFixed(3)} N`,c:"cyan"},{k:"F_cc Shear",v:`-${ne.toFixed(3)} N`,c:"coral"},{k:"Pick Margin",v:`${B.toFixed(2)}\xD7`,c:"emerald"},{k:"v_card",v:`${(G*ue).toFixed(0)} mm/s`,c:"ink"},{k:"Comb Z_top",v:"551.90 mm",c:"amber"},{k:"Acoustic",v:"< 0 dBA",c:"emerald"}],z=[{x:55,z:551.9,dx:0,dz:14,color:"#38bdf8",label:`F_N ${ee.toFixed(2)}N`},{x:55,z:551.9,dx:-16,dz:0,color:"#fb7185",label:`F_cc -${ne.toFixed(2)}N`},{x:68,z:551.9,dx:20,dz:0,color:"#34d399",label:`F_drv +${X.toFixed(2)}N`}],D={type:"frr_bar",title:"Breakaway Traction vs Inter-Card Shear",bars:[{label:"F_pick (EPDM)",val:X,max:2,color:"#34d399"},{label:"F_cc (Stack)",val:ne,max:2,color:"#fb7185"}],note:`Safety Factor ${B.toFixed(2)}\xD7 on ${o.label}`};break}case"C2":{l=`F_drv = \u03BC_p\xB7F_N = ${o.muFeed.toFixed(2)}\xD71.00 = ${X.toFixed(2)} N > F_cc = ${ne.toFixed(2)} N  |  P12 = 39.86 mm (+23.64 ovlp)`,h=[{k:"F_N Pick",v:"1.00 N",c:"cyan"},{k:"F_drive",v:`+${X.toFixed(2)} N`,c:"emerald"},{k:"SF_pick",v:`${B.toFixed(2)}\xD7`,c:"emerald"},{k:"P12 Overlap",v:"+23.64 mm",c:"amber"},{k:"VEML3328",v:"0.06 lp/mm",c:"cyan"},{k:"\u03BC_EPDM",v:`${o.muFeed.toFixed(2)}`,c:"ink"}],z=[{x:68,z:551.9,dx:0,dz:-15,color:"#38bdf8",label:"F_N 1.00N"},{x:68,z:551.9,dx:22,dz:0,color:"#34d399",label:`F_drv +${X.toFixed(2)}N`},{x:58,z:551.9,dx:-13,dz:0,color:"#fb7185",label:`F_cc -${ne.toFixed(2)}N`}],D={type:"frr_bar",title:"R1 Pick Drive & HF0612 Sprag Handover",bars:[{label:"R1 Drive",val:X,max:2,color:"#34d399"},{label:"Stack Drag",val:ne,max:2,color:"#fb7185"}],note:"Overlap into R2 FRR = +23.64 mm (0 free-flight)"};break}case"C3":case"R2":{let x=n||c==="R2";x&&(E=c==="R2"?"WARN":"ARREST",O=c==="R2"?"MICRO-SHEAR STRIP":"2-CARD BRAKE LOCK"),l=x?`2-CARD LOCK: F_cc = ${xe.toFixed(2)} N < F_slip = ${U.toFixed(2)} N (${f.toFixed(2)}\xD7) \u2192 R3 LOCKS \u03C9=0, R2 strips Card A!`:`1-CARD PASS: F_feed = ${Y.toFixed(2)} N > F_slip = ${U.toFixed(2)} N (${s.toFixed(2)}\xD7)  |  2c Arrest ${f.toFixed(2)}\xD7`,h=[{k:"F_N FRR",v:"2.00 N",c:"cyan"},{k:"F_feed (R2)",v:`+${Y.toFixed(2)} N`,c:"emerald"},{k:"\u03C4_slip (R3)",v:"15.20 mN\xB7m",c:x?"coral":"amber"},{k:"1c Feed SF",v:`${s.toFixed(2)}\xD7`,c:"emerald"},{k:"2c Arrest SF",v:`${f.toFixed(2)}\xD7`,c:x?"coral":"emerald"},{k:"R3 State",v:x?"LOCKED 0 rpm":"SLIP PASS",c:x?"coral":"emerald"}],z=[{x:107.86,z:551.9,dx:0,dz:-11.5,color:"#38bdf8",label:"F_N 2.00N"},{x:107.86,z:552.8,dx:18,dz:0,color:"#34d399",label:`R2 +${Y.toFixed(2)}N`},{x:107.86,z:550.8,dx:x?-17:-14,dz:0,color:"#fb7185",label:x?`R3 LOCK -${U.toFixed(2)}N`:`F_slip -${U.toFixed(2)}N`}],D={type:"frr_cmp",fCc:xe,fSlip:U,fBrkMax:le,fFeed:Y,arresting:x};break}case"C4":{l=`\u03B5 = t/(2R) = ${o.tMm}/76 = ${p.toFixed(3)}%  |  \u03C3 = ${u.toFixed(1)} MPa (${M.toFixed(2)}\xD7)  |  e^(\u03BC\u03B8) = ${a.toFixed(3)}\xD7`,h=[{k:"Bend Strain \u03B5",v:`${p.toFixed(3)}%`,c:"amber"},{k:"Bend Stress \u03C3",v:`${u.toFixed(1)} MPa`,c:"amber"},{k:"Elastic SF",v:`${M.toFixed(2)}\xD7`,c:"emerald"},{k:"Capstan e^\u03BC\u03B8",v:`${a.toFixed(3)}\xD7`,c:"cyan"},{k:"PTFE Drag",v:`-${C.toFixed(3)} N`,c:"coral"},{k:"R_chute",v:"38.00 mm",c:"ink"}];let x=Ee(ie(52.86,72.7,ue)+18);z=[{x:x.x,z:x.z,dx:-x.nx*14,dz:-x.nz*14,color:"#38bdf8",label:"N_wall"},{x:x.x,z:x.z,dx:x.tx*18,dz:x.tz*18,color:"#34d399",label:"F_push"},{x:x.x,z:x.z,dx:-x.tx*11,dz:-x.tz*11,color:"#fb7185",label:`\u03BC_PTFE ${o.muPtfe}`}],D={type:"strain",epsPct:p,sigmaMPa:u,sigmaY:o.sigmaY_MPa,sfBend:M};break}case"C5":{l=`F_mid = \u03BC_u\xB7F_N = ${o.muUreth.toFixed(2)}\xD71.20 = ${m.toFixed(2)} N vs Chute ${C.toFixed(3)} N (${i.toFixed(1)}\xD7)  |  GT2 +0.31%`,h=[{k:"F_N Pinch",v:"1.20 N",c:"cyan"},{k:"F_drive (R4)",v:`+${m.toFixed(2)} N`,c:"emerald"},{k:"Drive Margin",v:`${i.toFixed(1)}\xD7`,c:"emerald"},{k:"P23 / P34",v:"51.59 mm",c:"amber"},{k:"Dual Overlap",v:"+11.91 mm",c:"emerald"},{k:"GT2 Ratio",v:"1.0031\xD7",c:"cyan"}];let x=Ee(S.loadStations.sMid);z=[{x:x.x,z:x.z,dx:-x.nx*15,dz:-x.nz*15,color:"#38bdf8",label:"F_N 1.20N"},{x:x.x,z:x.z,dx:x.tx*22,dz:x.tz*22,color:"#34d399",label:`R4 +${m.toFixed(2)}N`},{x:x.x,z:x.z,dx:-x.tx*10,dz:-x.tz*10,color:"#fb7185",label:`-${C.toFixed(2)}N`}],D={type:"pitch",p12:39.86,p23:51.59,p34:51.59,cardL:63.5};break}case"C6":case"R1":case"R3":{let x=k||c==="R1",W=x?o.murataDb.c2:o.murataDb.c1,q=x?W-74:74-W;x?(E=c==="R1"?"WARN":"FAULT",O=c==="R1"?"REVERSE RETRACT":"2-CARD 300kHz TRIP"):(c==="R3"||oe)&&(E="PASS",O="RETRY 1/3 PASS"),l=x?`BREKHOVSKIKH 300 kHz: A_2c = ${W.toFixed(1)} dB > 74.0 dB (+${q.toFixed(1)} dB) \u2192 HOLD R5 @ R_LE=98.5 mm!`:`BREKHOVSKIKH 300 kHz: A_1c = ${W.toFixed(1)} dB < 74.0 dB (margin ${q.toFixed(1)} dB)  |  Canine -283.5 dBc`,h=[{k:"Murata 300kHz",v:`${W.toFixed(1)} dB`,c:x?"coral":"emerald"},{k:"DF Threshold",v:"74.0 dB",c:"amber"},{k:"2c Cliff \u0394",v:`+${(o.murataDb.c2-o.murataDb.c1).toFixed(1)} dB`,c:"cyan"},{k:"Wait R_LE",v:"98.50 mm",c:"ink"},{k:"Fin Clear",v:"+4.30 mm",c:"emerald"},{k:"Canine Band",v:"-283.5 dBc",c:"emerald"}];let ae=S.sensors.murata.nipMid;z=[{x:S.sensors.murata.tx.cx,z:S.sensors.murata.tx.cz,dx:-12,dz:15,color:x?"#fb7185":"#34d399",label:`300kHz ${W.toFixed(0)}dB`},{x:ae.x,z:ae.z,dx:c==="R1"?16:-14,dz:c==="R1"?12:-11,color:c==="R1"?"#fb7185":"#38bdf8",label:c==="R1"?"REV RETRACT":"FLAT WAIT"}],D={type:"us300k",db0:o.murataDb.c0,db1:o.murataDb.c1,db2:o.murataDb.c2,thresh:74,activeDb:W,tripped:x,phase:ue};break}case"C7":{l=`R5 Launch (15T, +1.05%) fires at \u03C6=38.00\xB0 into 10.33 mm Al funnel  |  KE = ${P.toFixed(3)} mJ  |  Drum FOC locked`,h=[{k:"R5 Drive",v:`+${m.toFixed(2)} N`,c:"emerald"},{k:"v_launch",v:`${(G*1.0105).toFixed(0)} mm/s`,c:"cyan"},{k:"Entry Angle",v:"38.00\xB0",c:"amber"},{k:"Mouth Width",v:"10.33 mm",c:"emerald"},{k:"Entry KE",v:`${P.toFixed(3)} mJ`,c:"ink"},{k:"GT2 Overdrv",v:"+1.05%",c:"cyan"}];let x=Ee(S.loadStations.sLaunch);z=[{x:x.x,z:x.z,dx:x.tx*22,dz:x.tz*22,color:"#34d399",label:`R5 +${m.toFixed(2)}N`},{x:x.x,z:x.z,dx:-x.nx*14,dz:-x.nz*14,color:"#38bdf8",label:"F_N 1.20N"}],D={type:"vel",vNom:G*1.0105,vHub:_*1e3,a38:d,capturePct:86.1};break}case"C8":{let x=R*Math.sin(fe)*1e3,W=o.muAl*R*Math.cos(fe)*1e3;l=`a_38 = g(sin38\xB0 \u2212 \u03BC_Al\xB7cos38\xB0) = +${d.toFixed(2)} m/s\xB2  |  54.70 mm (86.1%) captured at R5 TE release`,h=[{k:"Gravity +38\xB0",v:`+${x.toFixed(1)} mN`,c:"amber"},{k:"Al Fin Drag",v:`-${W.toFixed(1)} mN`,c:"coral"},{k:"Net a_38",v:`+${d.toFixed(2)} m/s\xB2`,c:"emerald"},{k:"Slot Capture",v:"86.1%",c:"emerald"},{k:"\u03BC_Al5052",v:`${o.muAl.toFixed(2)}`,c:"ink"},{k:"Coast Left",v:"9.00 mm",c:"cyan"}];let q=Ee(172);z=[{x:q.x,z:q.z,dx:0,dz:-18,color:"#eab308",label:`mg ${(R*1e3).toFixed(1)}mN`},{x:q.x,z:q.z,dx:q.tx*20,dz:q.tz*20,color:"#34d399",label:`a +${d.toFixed(1)}m/s\xB2`},{x:q.x,z:q.z,dx:-q.tx*12,dz:-q.tz*12,color:"#fb7185",label:`F_Al -${W.toFixed(1)}mN`}],D={type:"vel",vNom:G*1.0105,vHub:_*1e3,a38:d,capturePct:86.1};break}case"C9":{let x=38.1+10*Math.log10(N/.118),W=x-S.shell.vaultAttenuationDb;l=`Coast 9.0 mm \u2192 v_hub = ${_.toFixed(3)} m/s, KE = ${N.toFixed(3)} mJ  |  ${x.toFixed(1)} dBA bare \u2192 ${W.toFixed(1)} dBA sealed`,h=[{k:"v_impact",v:`${(_*1e3).toFixed(0)} mm/s`,c:"cyan"},{k:"Hub Seat KE",v:`${N.toFixed(3)} mJ`,c:"emerald"},{k:"Sealed dBA",v:`${W.toFixed(1)} dBA`,c:"emerald"},{k:"Hub Stop R",v:"30.50 mm",c:"amber"},{k:"Shroud Gap",v:"+1.25 mm",c:"emerald"},{k:"Comb Step",v:`+${o.tMm.toFixed(3)} mm`,c:"ink"}];let q=Ee(nt);z=[{x:43+31.25*Math.cos(fe),z:415+31.25*Math.sin(fe),dx:-q.tx*18,dz:-q.tz*18,color:"#38bdf8",label:"Shore 40A Stop"},{x:q.x,z:q.z,dx:0,dz:-13,color:"#eab308",label:`KE ${N.toFixed(2)}mJ`}],D={type:"energy",keIn:P,keHub:N,dbaBare:x,dbaSealed:W};break}case"U1":case"M2.3":{l=`304L Spiral \u03B1_p = 49.29\xB0 < \u03B1_lock = ${K.toFixed(1)}\xB0 (SF = ${g.toFixed(2)}\xD7)  |  0\xB0 bend-free exit v = ${$.vPlowExitMmS.toFixed(1)} mm/s`,h=[{k:"Plow Angle \u03B1_p",v:"49.29\xB0",c:"cyan"},{k:"Jam Lock \u03B1_lk",v:`${K.toFixed(1)}\xB0`,c:"amber"},{k:"Anti-Jam SF",v:`${g.toFixed(2)}\xD7`,c:"emerald"},{k:"Exit Speed",v:`${$.vPlowExitMmS.toFixed(1)} mm/s`,c:"emerald"},{k:"Bend Strain",v:"0.000%",c:"emerald"},{k:"Unload RPM",v:`${$.unloadRpm.toFixed(1)} CCW`,c:"ink"}];let x=Ye(ie(.25,.92,ue),0);z=[{x:x.x,z:x.z,dx:-18,dz:-6,color:"#34d399",label:"Plow Out"},{x:x.x,z:x.z,dx:-12,dz:14,color:"#38bdf8",label:"\u03B1_p 49.3\xB0"}],D={type:"plow",alphaP:S.unload.plow.alphaPDeg,alphaLock:K,sfPlow:g};break}case"U2":{let x=o.id==="FRESH_LINEN"?22.1:o.id==="WORN_PITCH"?24.8:23;l=`Lower R6 \xD85.5 Silicone (280 mm/s W) bridges 3.30 mm gap into R7 (R6\u2192R7 = 63.20 \u2264 63.50 mm) in ${x.toFixed(1)} ms`,h=[{k:"R6 Speed",v:"280 mm/s",c:"emerald"},{k:"R6\u2192R7 Pitch",v:"63.20 mm",c:"cyan"},{k:"Transfer t_U2",v:`${x.toFixed(1)} ms`,c:"amber"},{k:"Sweep Clear",v:"+0.220 mm",c:"emerald"},{k:"Bridge Z",v:"416.35 mm",c:"ink"},{k:"PTFE Margin",v:"> 12\xD7",c:"emerald"}],z=[{x:-55,z:416.5,dx:-22,dz:0,color:"#34d399",label:"R6 280mm/s"},{x:-55,z:416.5,dx:0,dz:12,color:"#38bdf8",label:"PTFE Support"}],D={type:"vel",vNom:280,vHub:240,a38:3.8,capturePct:99.5};break}case"U3":{l=`R7 Sponge \xD86: F_drv = ${y.toFixed(3)} N vs F_cc = ${w.toFixed(3)} N (${H.toFixed(2)}\xD7)  |  Euler Buckle F_cr = ${o.fCrN.toFixed(2)} N (${V.toFixed(2)}\xD7)`,h=[{k:"F_N (R7)",v:"0.22 N",c:"cyan"},{k:"R7 Pull F_drv",v:`${y.toFixed(3)} N`,c:"emerald"},{k:"Pull SF",v:`${H.toFixed(2)}\xD7`,c:"emerald"},{k:"Buckle SF",v:`${V.toFixed(2)}\xD7`,c:"emerald"},{k:"Fin Clearance",v:"+7.50 mm",c:"amber"},{k:"Backstop KE",v:`${J.toFixed(3)} mJ`,c:"ink"}],z=[{x:-118.2,z:416.5,dx:0,dz:-14,color:"#38bdf8",label:"R7 0.22N"},{x:-118.2,z:416.5,dx:-18,dz:0,color:"#34d399",label:`Pull ${y.toFixed(2)}N`},{x:-122.2,z:416.5,dx:15,dz:0,color:"#fb7185",label:"Backstop"}],D={type:"buckle",fDrv:y,fCc:w,fCr:o.fCrN,sfBuckle:V};break}case"U4":{let x=415.5-(415+o.tMm),W=R*.0015*1e3;l=`1.50 mm open-East wedge drop in ${Q.toFixed(1)} ms (PE=${W.toFixed(3)} mJ)  |  Self-disengages R7 by +${x.toFixed(3)} mm!`,h=[{k:"Drop Height",v:"1.50 mm",c:"cyan"},{k:"Settle Time",v:`${Q.toFixed(1)} ms`,c:"emerald"},{k:"R7 Air Gap",v:`+${x.toFixed(3)} mm`,c:"emerald"},{k:"Drop Energy",v:`${W.toFixed(3)} mJ`,c:"amber"},{k:"OutComb Step",v:`-${o.tMm.toFixed(3)} mm`,c:"ink"},{k:"Sealed dBA",v:"< 0 dBA",c:"emerald"}],z=[{x:-90,z:415.8,dx:0,dz:-16,color:"#eab308",label:"mg 1.50mm drop"},{x:-118.2,z:415.5,dx:0,dz:11,color:"#34d399",label:`+${x.toFixed(2)}mm gap`}],D={type:"energy",keIn:W,keHub:J,dbaBare:31,dbaSealed:-2.7};break}default:{l=c==="M4.3"?"RP2350B AUDIT: \u2200p \u2208 [0..N-1], OUT[p] === TARGET[p]  |  0 double-feeds \xB7 0 orphans \xB7 TV = 0.00000":`75.0 kHz Sinusoidal FOC \xB7 Zero Stepper Whine \xB7 ${$.rpm.toFixed(0)} RPM (${$.dbaSealed.toFixed(1)} dBA sealed @ 1 m)`,h=[{k:"Deck Spec",v:o.short,c:"amber"},{k:"Drum Speed",v:`${$.rpm.toFixed(0)} RPM`,c:"cyan"},{k:"Peak Torque",v:`${$.peakTorqueMNm.toFixed(0)} mN\xB7m`,c:"ink"},{k:"Mean Slew",v:`${$.meanSlewMs.toFixed(0)} ms`,c:"emerald"},{k:"Vault Noise",v:`${$.dbaSealed.toFixed(1)} dBA`,c:"emerald"},{k:"SVPWM FOC",v:"75.0 kHz",c:"cyan"}],D={type:c==="M4.3"?"verify":"scurve",omegaLim:$.omegaLim,alphaLim:$.alphaLim,peakTorque:$.peakTorqueMNm};break}}return{tag:c,title:I.title,surfaceA:I.surfaceA,surfaceB:I.surfaceB,focal:I.focal,status:E,statusText:O,equation:l,kpis:h,vectors:z,scopeData:D}}var Ue=Object.freeze({PITCH_54:{id:"PITCH_54",label:"54 \xB7 Pitch",count:54,slots:Array.from({length:54},(c,e)=>e)},STD_52:{id:"STD_52",label:"52 \xB7 Std",count:52,slots:[...Array.from({length:26},(c,e)=>e),...Array.from({length:26},(c,e)=>e+27)]},QUICK_12:{id:"QUICK_12",label:"12 \xB7 Study",count:12,slots:[0,4,8,12,16,20,24,28,32,36,40,44]}}),mt=Object.freeze({NONE:{id:"NONE",label:"Nominal",short:"Nominal"},FRR_BRAKE_ARREST:{id:"FRR_BRAKE_ARREST",label:"\u26A1 C3 FRR Arrest",short:"C3 Arrest"},ULTRASONIC_RETRACT:{id:"ULTRASONIC_RETRACT",label:"\u26A1 C6 300kHz Retract",short:"C6 Retract"}}),Le=Object.freeze([{id:"P0",num:0,label:"P0 \xB7 Plan & Calibrate",short:"P0 Plan"},{id:"P1",num:1,label:"P1 \xB7 Load & Index",short:"P1 Load"},{id:"P2",num:2,label:"P2 \xB7 Plow Lead-In",short:"P2 Plow"},{id:"P3",num:3,label:"P3 \xB7 360\xB0 Unload",short:"P3 Unload"},{id:"P4",num:4,label:"P4 \xB7 Audit & Stage",short:"P4 Verify"}]),rt=[{sym:"\u2660",name:"spade",color:"#e2e8f0",tint:"#94a3b8",red:!1},{sym:"\u2665",name:"heart",color:"#fb7185",tint:"#e11d48",red:!0},{sym:"\u2666",name:"diamond",color:"#f59e0b",tint:"#d97706",red:!0},{sym:"\u2663",name:"club",color:"#34d399",tint:"#059669",red:!1}],It=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];function Ft(c){let e=Ue[c]||Ue.PITCH_54;if(e.id==="QUICK_12")return[["A",0],["K",0],["Q",0],["A",1],["K",1],["Q",1],["A",2],["K",2],["Q",2],["A",3],["K",3],["Jk1",-1]].map(([$,I],A)=>{if(I<0)return{idx:A,id:$,label:"Jk1",suit:"\u2605",color:"#ffb85c",tint:"#d97706",isJoker:!0};let L=rt[I];return{idx:A,id:`${$}${L.sym}`,label:`${$}${L.sym}`,suit:L.sym,color:L.color,tint:L.tint,isJoker:!1}});let v=[],T=0;for(let o=0;o<4;o++){let $=rt[o];for(let I=0;I<13;I++){let A=It[I];v.push({idx:T++,id:`${A}${$.sym}`,label:`${A}${$.sym}`,suit:$.sym,color:$.color,tint:$.tint,isJoker:!1})}}return e.id==="PITCH_54"&&(v.push({idx:T++,id:"Jk1",label:"Jk1",suit:"\u2605",color:"#ffb85c",tint:"#d97706",isJoker:!0}),v.push({idx:T++,id:"Jk2",label:"Jk2",suit:"\u2606",color:"#38bdf8",tint:"#0284c7",isJoker:!0})),v}function Et(c){let e=c>>>0;return function(){e=e+1831565813>>>0;let v=Math.imul(e^e>>>15,1|e);return v=v+Math.imul(v^v>>>7,61|v)^v,((v^v>>>14)>>>0)/4294967296}}function it(c){return"0x"+(c>>>0).toString(16).toUpperCase().padStart(8,"0")}function yt(c){return fe+(c+.5)*S.drum.slotStepRad}function Fe(c,e){return e-(c+.5)*S.drum.slotStepRad}function _t(c,e){return((e-c+27)%54+54)%54-27}function dt(c){return c<=0?0:c>=1?1:c*c*c*(10+c*(-15+6*c))}function ut(c){return c<=0||c>=1?0:30*c*c*(1-c)*(1-c)}function pt(c){return c<=0?0:c>=1?.5:c*c*c*c*(2.5-3*c+c*c)}function ft(c,e,v,T){let o=Math.abs(c),$=c>=0?1:-1;if(o<1e-9)return{D:0,sgn:1,Tr:0,Tc:0,T:0,vp:0,aPk:0};let I=10/Math.sqrt(3),A=Math.max(1.875*e/v,Math.sqrt(I*e/T)),L=e*A,R,G,n;return o>=L?(R=A,G=(o-L)/e,n=e):(R=Math.max(Math.sqrt(1.875*o/v),Math.cbrt(I*o/T)),G=0,n=o/R),{D:o,sgn:$,Tr:R,Tc:G,T:2*R+G,vp:n,aPk:1.875*n/R}}function Qe(c,e){let{D:v,sgn:T,Tr:o,Tc:$,T:I,vp:A}=c;if(I<=0||e<=0)return{pos:0,vel:0,acc:0};if(e>=I)return{pos:T*v,vel:0,acc:0};if(e<o){let R=e/o;return{pos:T*A*o*pt(R),vel:T*A*dt(R),acc:T*(A/o)*ut(R)}}if(e<o+$)return{pos:T*A*(.5*o+(e-o)),vel:T*A,acc:0};let L=(e-o-$)/o;return{pos:T*A*(.5*o+$+o*(L-pt(L))),vel:T*A*(1-dt(L)),acc:-T*(A/o)*ut(L)}}function zt(c){return c.toFixed(3).padStart(6," ")+"s"}function re(c){return String(c).padStart(2,"0")}function je({seed:c=1251942856,deckModeId:e="PITCH_54",deckMaterialId:v="FRESH_LINEN",speedModeId:T="PITCH_45",faultModeId:o="NONE",faultCardK:$=null}={}){let I=Ue[e]||Ue.PITCH_54,A=S.decks[v]||S.decks.FRESH_LINEN,L=S.speedProfiles[T]||S.speedProfiles.PITCH_45,R=I.count,G=I.slots,n=Ft(I.id),k=Et(c),oe=n.slice();for(let l=R-1;l>0;l--){let h=Math.floor(k()*(l+1)),z=oe[l];oe[l]=oe[h],oe[h]=z}let ue=new Map;oe.forEach((l,h)=>ue.set(l.id,h));let me=oe.map((l,h)=>({targetPos:h,card:l,slot:G[h],pickK:n.findIndex(z=>z.id===l.id)})),ee=n.map((l,h)=>{let z=ue.get(l.id);return{k:h,card:l,targetPos:z,slot:G[z]}}),ne=o==="NONE"?-1:te($!==null?$:R>=20?13:3,0,R-2),X=[],B=[],Z={},U=0,Y=yt(ee[0].slot),le=ee[0].slot,xe=0;function s(l){let h=X.length,z=Math.max(.015,l.dur),D={stepIdx:h,t0:U,t1:U+z,dur:z,...l};return X.push(D),U+=z,h}function t(l,h,z,D,x={}){let W=B.length;return B.push({tripIdx:W,phaseId:l,kind:h,title:z,card:D,stepStart:X.length,stepEnd:X.length,t0:U,t1:U,...x}),W}function f(l){let h=B[l];h.stepEnd=X.length-1,h.t1=U}let p=X.length,u=t("P0","setup","P0 \xB7 TRNG Plan, Comb Stage & Home",null),M=L.tCalSec;s({phaseId:"P0",tripIdx:u,tag:"M0.1",dur:M*.3,drumTheta0:Y,drumTheta1:Y,drumPlan:null,cardsLoadedBefore:0,cardsUnloadedBefore:0,logSub:"PLAN",logSev:"INFO",logMsg:`TRNG seed=${it(c)} N=${R} (${I.id}) \u2192 ${ee[0].card.label}\u2192S${re(ee[0].slot)}, ${ee[1].card.label}\u2192S${re(ee[1].slot)}..`}),s({phaseId:"P0",tripIdx:u,tag:"M0.2",dur:M*.4,drumTheta0:Y,drumTheta1:Y,drumPlan:null,cardsLoadedBefore:0,cardsUnloadedBefore:0,logSub:"COMB",logSev:"INFO",logMsg:`IN_COMB Z:531.0\u2192${(551.9-R*A.tMm).toFixed(2)}mm \xB7 R1 Pick engaged @ X=68.0mm (F_N=1.00N)`}),s({phaseId:"P0",tripIdx:u,tag:"M0.3",dur:M*.3,drumTheta0:Y,drumTheta1:Y,drumPlan:null,cardsLoadedBefore:0,cardsUnloadedBefore:0,logSub:"DRUM",logSev:"OK",logMsg:`GM4108 FOC 75kHz homed \u2192 S${re(ee[0].slot)} (${(Y/ge).toFixed(2)}\xB0, err=+0.01\xB0)`}),f(u),Z.P0={phaseId:"P0",stepStart:p,stepEnd:X.length-1,tripStart:u,tripEnd:u};let a=X.length,C=B.length,r=L.vFeedMmS;for(let l=0;l<R;l++){let h=ee[l],z=h.slot,D=l===0?0:_t(le,z);xe+=Math.abs(D);let x=D*S.drum.slotStepRad,W=ft(x,L.omegaLim,L.alphaLim,L.jerkLim),q=Y,ae=Y+x,pe=o==="FRR_BRAKE_ARREST"&&l===ne,ce=o==="ULTRASONIC_RETRACT"&&l===ne,de=l+1<R?ee[l+1].card:null,be=t("P1","load",`Load #${l+1}/${R} \xB7 ${h.card.label} \u2192 Slot S${re(z)}`,h.card,{k:l,slot:z,targetPos:h.targetPos,dSlots:D,hasFault:pe||ce,faultKind:pe?"FRR_BRAKE_ARREST":ce?"ULTRASONIC_RETRACT":null}),Ce={},Ie=0;for(let j of["C1","C2","C3","C4","C5"]){let Re=Se[j],Me=Re.s1-Re.s0,he=Math.max(.03,Me/r);Ce[j]=he,Ie+=he}let _e=Math.max(.055,(Se.C6.s1-Se.C6.s0)/r),De=Math.max(0,W.T-(Ie+_e));Ce.C6=_e+De;let Ne=U;for(let j of Be){let Re=Se[j],Me;Ce[j]!==void 0?Me=Ce[j]:j==="C7"?Me=Math.max(.055,(Re.s1-Re.s0)/(r*1.0105)):j==="C8"?Me=Math.max(.065,(Re.s1-Re.s0)/(r*1.0105)):Me=.042;let he=j==="C1"||j==="C2"||j==="C3"||j==="C4"||j==="C5"||j==="C6",He=U-Ne,Mt=He+Me,Pt=he?q+Qe(W,He).pos:ae,bt=he?q+Qe(W,Mt).pos:ae,ke="FEED",ze="INFO",Pe="";if(j==="C1")ke="PICK",Pe=`#${re(l+1)} ${h.card.label} breakaway \u2192 S${re(z)} (\u0394s=${D>=0?"+":""}${D}, slew ${(W.T*1e3).toFixed(0)}ms)`;else if(j==="C2")ke="PICK",Pe=`#${re(l+1)} ${h.card.label} R1 \xD819 drive (+23.6mm ovlp) \xB7 VEML back-check OK`;else if(j==="C3")ke="FRR",pe?(ze="WARN",Pe=`FRR_CLUTCH_LOCK ${h.card.label}+${de.label} sticky! F_cc=${(A.muCc*2).toFixed(2)}<1.60N \u2192 R3 HELD ${de.label} \u2713`):Pe=`#${re(l+1)} ${h.card.label} FRR 1-card pass (F_drv=${(A.muFeed*2).toFixed(2)}N > 1.60N slip)`;else if(j==="C4"){ke="CHUTE";let Rt=(A.tMm/76*100).toFixed(2);Pe=`#${re(l+1)} ${h.card.label} R=38 PTFE arc (\u03B5=${Rt}%, \u03C3=${(A.E_GPa*1e3*A.tMm/76).toFixed(1)}MPa)`}else j==="C5"?(ke="PINCH",Pe=`#${re(l+1)} ${h.card.label} R4 mid-turn 77.8\xB0 (+11.9mm ovlp, GT2 1.0031\xD7)`):j==="C6"?(ke="US300",ce?(ze="FAULT",Pe=`US300K_DBL_SHEET ${h.card.label}+${de.label} A=${A.murataDb.c2.toFixed(1)}dB>74.0dB! HOLD R5 @ R_LE=98.5mm`):(ze="OK",Pe=`#${re(l+1)} ${h.card.label} 300kHz A=${A.murataDb.c1.toFixed(1)}dB<74.0dB PASS (R_LE=98.5mm)`)):j==="C7"?(ke="LNCH",Pe=`#${re(l+1)} ${h.card.label} R5 twin launch \u2192 S${re(z)} mouth (\u03C6=38.00\xB0, drum locked)`):j==="C8"?(ke="DRUM",Pe=`#${re(l+1)} ${h.card.label} Al fin channel (+0.62g, 86.1% captured @ R5 release)`):j==="C9"&&(ke="SEAT",ze="OK",Pe=`#${re(l+1)} ${h.card.label} SEATED S${re(z)} (40A stop, R=31.25mm, +${A.tMm.toFixed(3)}mm comb) \u2713`);s({phaseId:"P1",tripIdx:be,tag:j,k:l,card:h.card,slot:z,targetPos:h.targetPos,dur:Me,s0:Re.s0,s1:Re.s1,drumTheta0:Pt,drumTheta1:bt,drumSlewStart:q,drumPlan:he?W:null,slewOffsetSec:he?He:0,cardsLoadedBefore:l,cardsUnloadedBefore:0,hasFrrFault:pe&&(j==="C2"||j==="C3"),hasUsFault:ce&&(j==="C2"||j==="C3"||j==="C4"||j==="C5"||j==="C6"),piggyCard:pe||ce?de:null,isRecovered:ce&&(j==="C7"||j==="C8"||j==="C9"),logSub:ke,logSev:ze,logMsg:Pe}),j==="C6"&&ce&&(s({phaseId:"P1",tripIdx:be,tag:"R1",k:l,card:h.card,slot:z,targetPos:h.targetPos,dur:.26,s0:Se.R1.s0,s1:Se.R1.s1,drumTheta0:ae,drumTheta1:ae,drumPlan:null,cardsLoadedBefore:l,cardsUnloadedBefore:0,hasUsFault:!0,piggyCard:de,logSub:"RECOV",logSev:"WARN",logMsg:`R1 REVERSE_RETRACT R5\u2192R4\u2192R2 backs ${h.card.label}+${de.label} \u2192 s=21.1mm`}),s({phaseId:"P1",tripIdx:be,tag:"R2",k:l,card:h.card,slot:z,targetPos:h.targetPos,dur:.22,s0:Se.R2.s0,s1:Se.R2.s1,drumTheta0:ae,drumTheta1:ae,drumPlan:null,cardsLoadedBefore:l,cardsUnloadedBefore:0,hasFrrFault:!0,piggyCard:de,logSub:"RECOV",logSev:"WARN",logMsg:`R2 FRR_MICRO_SHEAR R1=0N \xB7 \xB16mm dither locks R3 (15.2mN\xB7m) \u2192 retains ${de.label}`}),s({phaseId:"P1",tripIdx:be,tag:"R3",k:l,card:h.card,slot:z,targetPos:h.targetPos,dur:.26,s0:Se.R3.s0,s1:Se.R3.s1,drumTheta0:ae,drumTheta1:ae,drumPlan:null,cardsLoadedBefore:l,cardsUnloadedBefore:0,isRecovered:!0,logSub:"RECOV",logSev:"OK",logMsg:`R3 SOLO_REVERIFY ${h.card.label} 300kHz A=${A.murataDb.c1.toFixed(1)}dB<74.0dB PASS (retry 1/3) \u2713`}))}Y=ae,le=z,f(be)}Z.P1={phaseId:"P1",stepStart:a,stepEnd:X.length-1,tripStart:C,tripEnd:B.length-1};let m=X.length,i=t("P2","setup","P2 \xB7 Retract R1, Align Fin 0 & 55\xB0 Plow Lead-In",null),d=L.tPlowSec,b=l=>(l%(Math.PI*2)+Math.PI*2)%(Math.PI*2),_=b(ve)-b(Y);_>Math.PI&&(_-=Math.PI*2),_<-Math.PI&&(_+=Math.PI*2);let P=ft(_,L.omegaLim,L.alphaLim,L.jerkLim),N=Y+_,K=N+Ae;s({phaseId:"P2",tripIdx:i,tag:"M2.1",dur:d*.28,drumTheta0:Y,drumTheta1:Y,drumPlan:null,cardsLoadedBefore:R,cardsUnloadedBefore:0,logSub:"COMB",logSev:"INFO",logMsg:`All ${R} cards seated \xB7 R1 shuttle \u2192 X=6.0mm dead-zone \xB7 IN_COMB \u2192 531.0mm`}),s({phaseId:"P2",tripIdx:i,tag:"M2.2",dur:Math.max(.18,P.T),drumTheta0:Y,drumTheta1:N,drumSlewStart:Y,drumPlan:P,slewOffsetSec:0,cardsLoadedBefore:R,cardsUnloadedBefore:0,logSub:"DRUM",logSev:"INFO",logMsg:`Index Fin 0 (S53/S00) \u2192 \u03B8_start=124.09\xB0 (\u0394=${(_/ge).toFixed(1)}\xB0) for CCW unload`}),s({phaseId:"P2",tripIdx:i,tag:"M2.3",dur:Ae/(Math.PI*2)*L.tUnloadRevSec,drumTheta0:N,drumTheta1:K,drumPlan:null,cardsLoadedBefore:R,cardsUnloadedBefore:0,logSub:"PLOW",logSev:"OK",logMsg:"55\xB0 CCW lead-in (124.09\xB0\u2192179.09\xB0) \xB7 304L spiral plow + R6/R7 active \xB7 OUT_COMB Z=415.0mm"}),Y=K,f(i),Z.P2={phaseId:"P2",stepStart:m,stepEnd:X.length-1,tripStart:i,tripEnd:i};let g=X.length,F=B.length,y=Math.PI*2/L.tUnloadRevSec,w=S.drum.slotStepRad,H=0;for(let l=0;l<R;l++){let h=G[l],z=oe[l],D=(h+.5)*w,x=D-H,W=x/y,q=.023,ae=.024,pe=.018,ce=q+ae+pe,de=Math.max(.045,W-ce),be=de+ce,Ce=de/be*x,Ie=q/be*x,_e=ae/be*x,De=x-Ce-Ie-_e,Ne=t("P3","unload",`Unload #${l+1}/${R} \xB7 Slot S${re(h)} (${z.label}) \u2192 OUT[${re(l)}]${l===R-1?" (TOP)":""}`,z,{p:l,slot:h,targetPos:l}),j=S.combs.zStackTop-(l+1)*A.tMm,Re=[{tag:"U1",dur:de,dTh:Ce,logSub:"PLOW",logSev:"INFO",logMsg:`S${re(h)} ${z.label} 304L log-spiral lift (\u03B1_p=49.3\xB0, 0\xB0 flat \u2192 X_TE=-51.0mm)`},{tag:"U2",dur:q,dTh:Ie,logSub:"EXIT",logSev:"INFO",logMsg:`S${re(h)} ${z.label} PTFE bridge + lower R6 (280mm/s, 63.2mm\u2192R7 handover)`},{tag:"U3",dur:ae,dTh:_e,logSub:"SQRE",logSev:"INFO",logMsg:`S${re(h)} ${z.label} R7 sponge pull \u2192 West backstop -122.2mm (+7.5mm clear fins)`},{tag:"U4",dur:pe,dTh:De,logSub:`OUT${re(l)}`,logSev:"OK",logMsg:`S${re(h)}\u2192${z.label} 1.5mm drop (R7 self-diseng) \xB7 Z_comb=${j.toFixed(2)}mm ${l===R-1?"TOP_DEAL_1ST ":""}OUT==TARGET \u2713`}],Me=K+H;for(let he of Re)s({phaseId:"P3",tripIdx:Ne,tag:he.tag,p:l,card:z,slot:h,targetPos:l,dur:he.dur,drumTheta0:Me,drumTheta1:Me+he.dTh,drumPlan:null,cardsLoadedBefore:R,cardsUnloadedBefore:l,logSub:he.logSub,logSev:he.logSev,logMsg:he.logMsg}),Me+=he.dTh;H=D,f(Ne)}Y=K+Math.PI*2,Z.P3={phaseId:"P3",stepStart:g,stepEnd:X.length-1,tripStart:F,tripEnd:B.length-1};let V=X.length,J=t("P4","setup",`P4 \xB7 Retract Plow, Lift Output Comb & ${R}/${R} Audit`,null),Q=L.tStageSec;s({phaseId:"P4",tripIdx:J,tag:"M4.1",dur:Q*.25,drumTheta0:Y,drumTheta1:Y,drumPlan:null,cardsLoadedBefore:R,cardsUnloadedBefore:R,logSub:"PLOW",logSev:"INFO",logMsg:"Plow pivots +39\xB0 retract \xB7 R7 swings clear (Y>+48mm) \xB7 9:00 PTFE shutter sealed"}),s({phaseId:"P4",tripIdx:J,tag:"M4.2",dur:Q*.55,drumTheta0:Y,drumTheta1:Y,drumPlan:null,cardsLoadedBefore:R,cardsUnloadedBefore:R,logSub:"COMB",logSev:"INFO",logMsg:`OUT_COMB Tr6\xD72 lifts squared ${R}-card deck \u2192 Z=531.0mm Fork-Pallet handoff`}),s({phaseId:"P4",tripIdx:J,tag:"M4.3",dur:Q*.2,drumTheta0:Y,drumTheta1:Y,drumPlan:null,cardsLoadedBefore:R,cardsUnloadedBefore:R,logSub:"VERIFY",logSev:"OK",logMsg:`AUDIT ${R}/${R} EXACT MATCH (OUT===TARGET) \xB7 TOP=${oe[R-1].label} \xB7 TV=0.00000 PASS \u2713`}),f(J),Z.P4={phaseId:"P4",stepStart:V,stepEnd:X.length-1,tripStart:J,tripEnd:J};let E=X.map(l=>({stepIdx:l.stepIdx,tSec:l.t0,tStr:zt(l.t0),addr:l.phaseId==="P1"?`P1/${re(l.k+1)}/${l.tag}`:l.phaseId==="P3"?`P3/${re(l.p+1)}/${l.tag}`:`${l.phaseId}/${l.tag}`,sub:l.logSub,sev:l.logSev,msg:l.logMsg})),O=new Map;for(let l of B){if(!l.card)continue;let h=O.get(l.card.id);h||(h={loadTripIdx:-1,unloadTripIdx:-1},O.set(l.card.id,h)),l.kind==="load"&&(h.loadTripIdx=l.tripIdx),l.kind==="unload"&&(h.unloadTripIdx=l.tripIdx)}return{seed:c,seedHex:it(c),deckModeId:I.id,deckMaterialId:A.id,speedModeId:L.id,faultModeId:o,faultCardK:ne,N:R,Q:G,inDeck:n,targetDeck:oe,targetMeta:me,loadPlan:ee,steps:X,trips:B,phaseBounds:Z,logLines:E,cardTripMap:O,totalDuration:U,meanAbsSlots:R>1?xe/(R-1):0}}function we(c,e){let v=c.steps,T=te(e,0,c.totalDuration),o=0,$=v.length-1;for(;o<$;){let L=o+$>>1;T>=v[L].t1?o=L+1:$=L}let I=v[o],A=I.dur>1e-9?te((T-I.t0)/I.dur,0,1):1;return{stepIdx:o,subU:A,tSec:T}}function et(c,e){let v=te(e.stepIdx,0,c.steps.length-1),T=te(e.subU,0,1),o=c.steps[v],$=c.trips[o.tripIdx],I=S.decks[c.deckMaterialId],A=S.speedProfiles[c.speedModeId],L=o.t0+T*o.dur,R=ie(o.drumTheta0,o.drumTheta1,T),G=0;if(o.drumPlan){let r=Qe(o.drumPlan,o.slewOffsetSec+T*o.dur);R=o.drumSlewStart+r.pos,G=r.vel}else(o.phaseId==="P3"||o.tag==="M2.3")&&(G=(o.drumTheta1-o.drumTheta0)/Math.max(.001,o.dur));let n=o.phaseId==="P3"||o.phaseId==="P4"||o.tag==="M2.1"&&T>.5||o.tag==="M2.2"||o.tag==="M2.3"||o.tag==="M0.2"&&T<.4||o.tag==="M0.1"||o.tag==="R2",k=o.tag==="M0.2"?1-Te(T):o.tag==="M2.1"?Te(T):o.tag==="R2"?.85:n?1:0,oe=o.phaseId==="P3"?0:o.tag==="M2.3"?1-Te(te(T*1.4,0,1)):o.tag==="M4.1"?Te(T):1,ue=oe,me=o.tag==="R1"?-1:o.phaseId==="P1"?1:0,ee=L*(A.vFeedMmS/9.5)*(me===-1?-1:1),ne=L*(280/2.75),X=c.N;o.phaseId==="P1"?X=c.N-o.k-(o.tag==="C1"&&T<.35?0:1):(o.phaseId==="P2"||o.phaseId==="P3"||o.phaseId==="P4")&&(X=0);let B=0;o.phaseId==="P3"?B=o.p+(o.tag==="U4"&&T>=.92?1:0):o.phaseId==="P4"&&(B=c.N);let Z=S.combs.zFeedTop-c.N*I.tMm,U=Z;if(o.tag==="M0.1")U=S.combs.zStage;else if(o.tag==="M0.2")U=ie(S.combs.zStage,Z,Te(T));else if(o.phaseId==="P1"){let r=Math.max(1,X)*I.tMm;U=S.combs.zFeedTop-r}else o.tag==="M2.1"?U=ie(S.combs.zFeedTop-I.tMm,S.combs.zStage,Te(T)):(o.phaseId==="P2"||o.phaseId==="P3"||o.phaseId==="P4")&&(U=S.combs.zStage);let Y=S.combs.zStackTop-c.N*I.tMm,le=S.combs.zStackTop;if(o.phaseId==="P0"||o.phaseId==="P1"||o.phaseId==="P2")le=S.combs.zStackTop;else if(o.phaseId==="P3"){let r=o.tag==="U4"?Te(T):0;le=S.combs.zStackTop-(o.p+r)*I.tMm}else o.tag==="M4.1"?le=Y:o.tag==="M4.2"?le=ie(Y,S.combs.zStage,Te(T)):o.tag==="M4.3"&&(le=S.combs.zStage);let xe=new Array(54).fill(null),s=new Map;for(let r of c.inDeck)s.set(r.id,"QUEUED");if(o.phaseId==="P1"){for(let r=0;r<o.k;r++){let m=c.loadPlan[r];xe[m.slot]=m.card;let i=c.faultModeId!=="NONE"&&r===c.faultCardK;s.set(m.card.id,i?"FAULT_RECOVERED":"IN_DRUM")}if(o.tag==="C9"&&T>=.92)xe[o.slot]=o.card,s.set(o.card.id,o.isRecovered?"FAULT_RECOVERED":"IN_DRUM");else{let r=o.hasFrrFault||o.hasUsFault||o.tag==="R1"||o.tag==="R2";s.set(o.card.id,r?"FAULT_ACTIVE":"ACTIVE_LOAD")}}else if(o.phaseId==="P2")for(let r of c.loadPlan){xe[r.slot]=r.card;let m=c.faultModeId!=="NONE"&&r.k===c.faultCardK;s.set(r.card.id,m?"FAULT_RECOVERED":"IN_DRUM")}else if(o.phaseId==="P3")for(let r=0;r<c.N;r++){let m=c.Q[r],i=c.targetDeck[r];r<o.p?s.set(i.id,"VERIFIED"):r===o.p?o.tag==="U4"&&T>=.92?s.set(i.id,"VERIFIED"):s.set(i.id,"ACTIVE_UNLOAD"):(xe[m]=i,s.set(i.id,"IN_DRUM"))}else if(o.phaseId==="P4")for(let r of c.targetDeck)s.set(r.id,"VERIFIED");let t=null,f=null,p=o.phaseId==="P1"||o.phaseId==="P3"?o.slot:-1;if(o.phaseId==="P1"){let r=o.tag==="C1"||o.tag==="C9"?Te(T):T,m=ie(o.s0,o.s1,r);o.tag==="R2"&&(m=ie(o.s0,o.s1,T)+Math.sin(T*Math.PI*6)*3.5*(1-T));let i=Xe(m,I,32,0);if(t={card:o.card,sCenter:m,spine:i,le:i[i.length-1],te:i[0],mid:i[Math.floor(i.length/2)],mode:"load"},(o.hasFrrFault||o.hasUsFault)&&o.piggyCard){let d=Math.max(0,m-4.5);o.tag==="C3"&&o.hasFrrFault?d=Math.min(21.11,m-3.5):o.tag==="R2"&&(d=21.11);let b=Xe(d,I,28,-I.tMm-.55);f={card:o.piggyCard,sCenter:d,spine:b,le:b[b.length-1],te:b[0],arrested:o.hasFrrFault||o.tag==="R2"}}}else if(o.phaseId==="P3"){let r=S.drum,m=S.unload.plow,i=S.unload,d=null;if(o.tag==="U1"){let b=Fe(o.slot,R),_=te((b-ve)/Ae,0,1),P=m.rStart*Math.exp(m.k*(te(b,ve,Ve)-ve)),N=P+S.card.L,K=Math.cos(b),g=Math.sin(b),F=r.cx+P*K,y=r.cz+P*g,w=r.cx+N*K,H=r.cz+N*g;d=ye(F,y,w,H,16),_>.999&&(d=ye(i.xTeExit,i.zExit,i.xLeExit,i.zExit,16))}else if(o.tag==="U2"){let b=ie(i.xTeExit,-54.29,T),_=b-S.card.L;d=ye(b,i.zExit,_,i.zExit,16)}else if(o.tag==="U3"){let b=ie(-117.79,i.xLeSquared,Te(T)),_=b+S.card.L;d=ye(_,i.zExit,b,i.zExit,16)}else if(o.tag==="U4"){let b=ie(i.zExit,i.zStackTop+I.tMm*.5,T*T);d=ye(i.xTeSquared,b,i.xLeSquared,b,16)}d&&(t={card:o.card,spine:d,le:d[d.length-1],te:d[0],mid:d[Math.floor(d.length/2)],mode:"unload"})}let u=[];if(o.phaseId==="P3"||o.tag==="M2.3"){let r=S.drum,m=S.unload.plow;for(let i=0;i<54;i++){let d=xe[i];if(!d)continue;let b=Fe(i,R);if(b=(b%(Math.PI*2)+Math.PI*2)%(Math.PI*2),b>=ve&&b<=Ve){let _=m.rStart*Math.exp(m.k*(b-ve)),P=_+S.card.L;u.push({slot:i,card:d,psi:b,xTe:r.cx+_*Math.cos(b),zTe:r.cz+_*Math.sin(b),xLe:r.cx+P*Math.cos(b),zLe:r.cz+P*Math.sin(b)})}}}let M=ct(o.tag,c.deckMaterialId,c.speedModeId,{isFrrArrest:o.hasFrrFault,isUsFault:o.hasUsFault&&(o.tag==="C6"||o.tag==="R1"),isRecovered:o.isRecovered||o.tag==="R3",subU:T}),a=0,C=0;for(let r of s.values())(r==="IN_DRUM"||r==="FAULT_RECOVERED"||r==="ACTIVE_UNLOAD"||r==="VERIFIED")&&a++,r==="VERIFIED"&&C++;return{cursor:{stepIdx:v,subU:T,tSec:L},step:o,trip:$,phase:Le.find(r=>r.id===o.phaseId),mechanism:{drumTheta:R,drumOmega:G,r1RetractFrac:k,plowRetractFrac:oe,r7RetractFrac:ue,feedSpinDir:me,rollerSpinPhase:ee,exitRollerPhase:ne,zInComb:U,zOutComb:le,inRemaining:X,outCount:B,murataActive:o.phaseId==="P1"&&(o.tag==="C6"||o.tag==="C7"||o.tag==="R1"||o.tag==="R3"),murataTripped:!!(o.hasUsFault&&(o.tag==="C6"||o.tag==="R1")),frrBrakeLocked:!!(o.hasFrrFault||o.tag==="R2"),shutterOpenFrac:1-oe},cards:{drumSlots:xe,activeCard:t,piggybackCard:f,plowRidingCards:u,activeSlotHighlight:p,cardStatus:s},activeContact:M,counts:{N:c.N,placedCount:a,verifiedCount:C,matchVerified:C===c.N}}}var se=S.frame.viewBox,tt=se.xMax-se.xMin,Oe=se.zMax-se.zMin;function At(c){let e=te(c/.5,0,1);if(e<.5){let I=e*2,A=Math.round(ie(245,255,I)),L=Math.round(ie(239,196,I)),R=Math.round(ie(228,92,I));return`rgb(${A},${L},${R})`}let v=(e-.5)*2,T=Math.round(ie(255,251,v)),o=Math.round(ie(196,113,v)),$=Math.round(ie(92,133,v));return`rgb(${T},${o},${$})`}function xt(c){let e=document.createElement("canvas");e.width=10,e.height=10;let v=e.getContext("2d");return v.fillStyle="#252a31",v.fillRect(0,0,10,10),v.strokeStyle="rgba(203, 213, 225, 0.24)",v.lineWidth=1,v.beginPath(),v.moveTo(-2,10),v.lineTo(10,-2),v.moveTo(2,12),v.lineTo(12,2),v.stroke(),c.createPattern(e,"repeat")}function ht(c){let e=c.getContext("2d"),v=xt(e),T=900,o=700,$=Math.min(window.devicePixelRatio||1,2),I=1,A=(se.xMin+se.xMax)*.5,L=(se.zMin+se.zMax)*.5,R=107.86,G=551.9,n=!1,k=null,oe=null;function ue(t){let f=t?.activeContact?.focal||{x:43,z:415};R=f.x,G=f.z,A=f.x,L=f.z,n=!0}function me(){let t=c.parentElement.getBoundingClientRect();T=Math.max(320,Math.floor(t.width)),o=Math.max(260,Math.floor(t.height)),$=Math.min(window.devicePixelRatio||1,2),c.width=Math.round(T*$),c.height=Math.round(o*$),c.style.width=`${T}px`,c.style.height=`${o}px`,v=xt(e)}function ee(t){let a=T>=900?204:172,C=t==="static_loupe"?a+24:0,r=Math.max(120,T-34-16-C),m=Math.max(120,o-46-26),i=Math.min(r/tt,m/Oe),d=tt*i,b=34+C+(r-d)*.5,_=46+(m-Oe*i)*.5;return{scale:i,originX:b,originY:_,drawW:d,drawH:Oe*i,loupeSize:a,hasFreeMargin:t==="static_loupe",toPx(P,N){return[b+(P-se.xMin)*i,_+(se.zMax-N)*i]},toMm(P,N){return[se.xMin+(P-b)/i,se.zMax-(N-_)/i]}}}function ne(t,f,p,u,M,a,C){let r=u+a*.5,m=M+C*.5;return{scale:p,toPx(i,d){return[r+(i-t)*p,m-(d-f)*p]},toMm(i,d){return[t+(i-r)/p,f-(d-m)/p]}}}function X(t,f,p,u,M,a,C,r=!1){let[m,i]=t.toPx(f,p),[d,b]=t.toPx(f+u,p+M),_=d-m,P=b-i,N=Math.hypot(_,P);if(N<3)return;let K=_/N,g=P/N,F=r?9:7;if(e.save(),e.strokeStyle=a,e.fillStyle=a,e.lineWidth=r?2.4:2,e.shadowColor=a,e.shadowBlur=6,e.beginPath(),e.moveTo(m,i),e.lineTo(d-K*(F*.6),b-g*(F*.6)),e.stroke(),e.beginPath(),e.moveTo(d,b),e.lineTo(d-K*F-g*(F*.45),b-g*F+K*(F*.45)),e.lineTo(d-K*F+g*(F*.45),b-g*F-K*(F*.45)),e.closePath(),e.fill(),C){e.shadowBlur=0,e.font=`${r?10.5:9.5}px "SF Mono", ui-monospace, Menlo, monospace`;let y=e.measureText(C).width,w=d+K*6-(K<-.25?y+6:0),H=b+g*6+(g>.25?10:-4);e.fillStyle="rgba(14, 12, 10, 0.84)",e.beginPath(),e.roundRect(w-3,H-10,y+6,13,3),e.fill(),e.strokeStyle=a,e.lineWidth=.75,e.stroke(),e.fillStyle="#f8f4ee",e.fillText(C,w,H)}e.restore()}function B(t,f,p,u,M,a,C,r={}){let[m,i]=t.toPx(f,p),d=u*t.scale;e.save(),r.lockedGlow?(e.beginPath(),e.arc(m,i,d+4.5,0,Math.PI*2),e.strokeStyle="#fb7185",e.lineWidth=2.2,e.shadowColor="#fb7185",e.shadowBlur=10,e.stroke(),e.shadowBlur=0):r.activeGlow&&(e.beginPath(),e.arc(m,i,d+3.2,0,Math.PI*2),e.strokeStyle="rgba(255, 184, 92, 0.72)",e.lineWidth=1.6,e.stroke());let b=e.createRadialGradient(m-d*.25,i-d*.25,d*.12,m,i,d);b.addColorStop(0,a),b.addColorStop(1,M),e.fillStyle=b,e.beginPath(),e.arc(m,i,d,0,Math.PI*2),e.fill(),e.strokeStyle="rgba(244, 239, 230, 0.42)",e.lineWidth=1,e.stroke(),e.fillStyle="#2a2f37",e.beginPath(),e.arc(m,i,d*.42,0,Math.PI*2),e.fill(),e.strokeStyle="rgba(201, 159, 104, 0.55)",e.lineWidth=.85,e.stroke(),e.strokeStyle=r.lockedGlow?"#fb7185":"rgba(244, 239, 230, 0.78)",e.lineWidth=Math.max(1,d*.09);for(let _=0;_<4;_++){let P=C+_*(Math.PI*.5);e.beginPath(),e.moveTo(m+Math.cos(P)*d*.45,i-Math.sin(P)*d*.45),e.lineTo(m+Math.cos(P)*d*.88,i-Math.sin(P)*d*.88),e.stroke()}r.tag&&d>=7&&(e.font=`700 ${Math.min(10,Math.max(7.5,d*.58))}px "SF Mono", monospace`,e.fillStyle="#f8f4ee",e.textAlign="center",e.textBaseline="middle",e.fillText(r.tag,m,i)),e.restore()}function Z(t,f,p,u,M){let[a,C]=t.toPx(f,u),[,r]=t.toPx(f,p),[,m]=t.toPx(f,M),i=Math.max(3.5,5.5*t.scale);e.save(),e.fillStyle="#525c69",e.fillRect(a-i*.5,C,i,r-C),e.strokeStyle="rgba(226, 232, 240, 0.35)",e.lineWidth=.8;let d=Math.max(3,2*t.scale),b=M*.5%2*t.scale;e.beginPath();for(let N=C+b;N<r;N+=d)e.moveTo(a-i*.5,N),e.lineTo(a+i*.5,N-d*.35);e.stroke();let _=Math.max(9,13*t.scale),P=Math.max(5,7*t.scale);e.fillStyle="#c99f68",e.fillRect(a-_*.5,m-P*.5,_,P),e.strokeStyle="#6f5129",e.lineWidth=.9,e.strokeRect(a-_*.5,m-P*.5,_,P),e.restore()}function U(t,f,p,u,M={}){let a=!!M.isLoupe,C=!!M.isMini,r=S.shell,m=S.drum,i=S.spline,d=S.rollers,b=S.unload,_=S.decks[p.deckMaterialId],P=f.mechanism,N=f.step;if(u.grid&&!C){e.save();let g=a?2:10,F=a?10:50;for(let y=Math.ceil(se.xMin/g)*g;y<=se.xMax;y+=g){let[w]=t.toPx(y,0),H=Math.abs(y%F)<.01;e.strokeStyle=H?"rgba(201,159,104,0.12)":"rgba(201,159,104,0.045)",e.lineWidth=H?1:.6,e.beginPath(),e.moveTo(w,0),e.lineTo(w,o),e.stroke()}for(let y=Math.ceil(se.zMin/g)*g;y<=se.zMax;y+=g){let[,w]=t.toPx(0,y),H=Math.abs(y%F)<.01;e.strokeStyle=H?"rgba(201,159,104,0.12)":"rgba(201,159,104,0.045)",e.lineWidth=H?1:.6,e.beginPath(),e.moveTo(0,w),e.lineTo(T,w),e.stroke()}e.restore()}{let[g,F]=t.toPx(r.outer.xMin,r.outer.zMax),[y,w]=t.toPx(r.outer.xMax,r.outer.zMin),[H,V]=t.toPx(r.inner.xMin,r.inner.zMax),[J,Q]=t.toPx(r.inner.xMax,r.inner.zMin);e.save(),e.fillStyle=v,e.beginPath(),e.rect(g,F,y-g,w-F),e.rect(J,V,-(J-H),Q-V),e.fill("evenodd"),e.fillStyle="rgba(24, 21, 19, 0.72)",e.fillRect(H,V,J-H,Q-V),e.strokeStyle="rgba(203, 213, 225, 0.45)",e.lineWidth=1.25,e.strokeRect(g,F,y-g,w-F),e.strokeStyle="rgba(203, 213, 225, 0.25)",e.lineWidth=.85,e.strokeRect(H,V,J-H,Q-V);for(let x of r.bobbins){let[W,q]=t.toPx(x.x,x.z),ae=14*t.scale,pe=9*t.scale;e.fillStyle="#d97706",e.beginPath(),e.roundRect(W-ae*.5,q-pe*.5,ae,pe,2),e.fill(),e.strokeStyle="rgba(255, 226, 173, 0.5)",e.lineWidth=.8,e.stroke()}let[E,O]=t.toPx(r.pogoDock.x,r.pogoDock.z);e.fillStyle="#15803d",e.fillRect(E-4*t.scale,O-12*t.scale,4*t.scale,24*t.scale),e.fillStyle="#f59e0b";for(let x=-2;x<=2;x++)e.fillRect(E-6.5*t.scale,O+x*4*t.scale-1,2.8*t.scale,2);let[l,h]=t.toPx(r.inner.xMin,548),[z,D]=t.toPx(r.westBackstopX,392);e.fillStyle=N.tag==="U3"?"#fb7185":"#e08b2c",e.fillRect(l,h,Math.max(2,z-l),D-h),e.restore()}if(C||(Z(t,S.combs.xIn,320,565,P.zInComb-5),Z(t,S.combs.xOut,320,565,P.zOutComb-5)),!C){e.save();let[g,F]=t.toPx(ie(d.R1_Pick.cx,d.R1_Pick.retractCx,P.r1RetractFrac),d.R1_Pick.cz),[y,w]=t.toPx(d.R2_FRR_Feed.cx,d.R2_FRR_Feed.cz),[H,V]=t.toPx(d.R4_Mid_In.cx,d.R4_Mid_In.cz),[J,Q]=t.toPx(d.R5_Lch_In.cx,d.R5_Lch_In.cz);if(e.strokeStyle="rgba(201, 159, 104, 0.28)",e.lineWidth=1.4,e.setLineDash([4,3]),e.beginPath(),e.moveTo(g,F),e.lineTo(y,w),e.lineTo(H,V),e.lineTo(J,Q),e.stroke(),e.setLineDash([]),u.pitches){let E=(O,l,h,z,D)=>{let[x,W]=t.toPx(O,l),[q,ae]=t.toPx(h,z);e.strokeStyle="#38bdf8",e.lineWidth=1.25,e.beginPath(),e.moveTo(x,W),e.lineTo(q,ae),e.stroke();let pe=(x+q)*.5,ce=(W+ae)*.5-6;e.font='9px "SF Mono", monospace';let de=e.measureText(D).width;e.fillStyle="rgba(13, 18, 26, 0.88)",e.fillRect(pe-de*.5-3,ce-9,de+6,12),e.fillStyle="#7dd3fc",e.textAlign="center",e.fillText(D,pe,ce)};E(68,571.8,107.86,571.8,"P12=39.9mm (+23.6)"),E(124,565,155.5,534,"P23=51.6mm (+11.9)"),E(154,512,140,474,"P34=51.6mm (+11.9)"),E(-55,404,-118.2,404,"R6\u2192R7=63.2 \u2264 63.5mm")}e.restore()}{let[g,F]=t.toPx(m.cx,m.cz),y=m.rDrum*t.scale,w=m.rHub*t.scale,H=m.rHubAl*t.scale,V=m.rCardIn*t.scale,J=m.rCardOut*t.scale;if(e.save(),e.fillStyle="rgba(20, 23, 27, 0.90)",e.beginPath(),e.arc(g,F,y,0,Math.PI*2),e.fill(),f.cards.activeSlotHighlight>=0){let E=f.cards.activeSlotHighlight,O=Fe(E,P.drumTheta),l=m.slotStepRad*.52;e.fillStyle=N.phaseId==="P3"?"rgba(52, 211, 153, 0.22)":"rgba(255, 184, 92, 0.24)",e.beginPath(),e.moveTo(g+Math.cos(O-l)*w,F-Math.sin(O-l)*w),e.arc(g,F,y+2,-O+l,-O-l,!0),e.lineTo(g+Math.cos(O+l)*w,F-Math.sin(O+l)*w),e.closePath(),e.fill()}e.strokeStyle="rgba(216, 224, 232, 0.42)",e.lineWidth=Math.max(.75,m.finT*t.scale);for(let E=0;E<54;E++){let O=P.drumTheta-E*m.slotStepRad,l=Math.cos(O),h=Math.sin(O);e.beginPath(),e.moveTo(g+l*H,F-h*H),e.lineTo(g+l*y,F-h*y),e.stroke(),E===0&&(e.save(),e.strokeStyle="#ffb85c",e.lineWidth=Math.max(1.5,m.finT*t.scale*1.8),e.beginPath(),e.moveTo(g+l*H,F-h*H),e.lineTo(g+l*(y+2),F-h*(y+2)),e.stroke(),e.restore())}for(let E=0;E<54;E++){let O=f.cards.drumSlots[E];if(!O||f.cards.plowRidingCards.find(x=>x.slot===E))continue;let h=Fe(E,P.drumTheta),z=Math.cos(h),D=Math.sin(h);e.strokeStyle=O.color,e.lineWidth=Math.max(1.25,_.tMm*t.scale*2.4),e.beginPath(),e.moveTo(g+z*V,F-D*V),e.lineTo(g+z*J,F-D*J),e.stroke()}for(let E of f.cards.plowRidingCards){let[O,l]=t.toPx(E.xTe,E.zTe),[h,z]=t.toPx(E.xLe,E.zLe);e.strokeStyle=E.card.color,e.lineWidth=Math.max(1.5,_.tMm*t.scale*2.6),e.beginPath(),e.moveTo(O,l),e.lineTo(h,z),e.stroke()}if(!C&&t.scale>=1.6){e.font='8px "SF Mono", monospace',e.fillStyle="rgba(201, 159, 104, 0.72)",e.textAlign="center",e.textBaseline="middle";let E=(m.rDrum-9)*t.scale;for(let O=0;O<54;O+=9){let l=Fe(O,P.drumTheta);e.fillText(`S${String(O).padStart(2,"0")}`,g+Math.cos(l)*E,F-Math.sin(l)*E)}}e.fillStyle="#2d333b",e.beginPath(),e.arc(g,F,w,0,Math.PI*2),e.fill(),e.strokeStyle=N.tag==="C9"?"#ffb85c":"#e08b2c",e.lineWidth=Math.max(1.8,1.4*t.scale),e.beginPath(),e.arc(g,F,(m.rHubAl+m.rHub)*.5*t.scale,0,Math.PI*2),e.stroke();let Q=m.rStator*t.scale;e.fillStyle="#181513",e.beginPath(),e.arc(g,F,Q+2.5*t.scale,0,Math.PI*2),e.fill();for(let E=0;E<12;E++){let O=E/12*Math.PI*2,l=g+Math.cos(O)*Q*.72,h=F-Math.sin(O)*Q*.72;e.fillStyle="#b86532",e.beginPath(),e.arc(l,h,Math.max(1.8,3.1*t.scale),0,Math.PI*2),e.fill()}e.fillStyle="#334155",e.beginPath(),e.arc(g,F,Math.max(3,6.5*t.scale),0,Math.PI*2),e.fill(),e.strokeStyle="#c99f68",e.lineWidth=1,e.stroke(),e.restore()}{e.save();let g=(F,y,w,H,V)=>{let[J,Q]=t.toPx(F-26,y),[E,O]=t.toPx(F+26,y-3);if(e.fillStyle="#94a3b8",e.fillRect(J,Q,E-J,Math.max(2.5,O-Q)),e.strokeStyle="#e2e8f0",e.lineWidth=.7,e.strokeRect(J,Q,E-J,Math.max(2.5,O-Q)),w<=0)return;let l=V?S.combs.inCardX[0]:S.combs.outCardSquaredX[0],h=V?S.combs.inCardX[1]:S.combs.outCardSquaredX[1],z=w*_.tMm,[D,x]=t.toPx(l,y+z),[W,q]=t.toPx(h,y),ae=e.createLinearGradient(D,x,D,q);ae.addColorStop(0,"#f3ede2"),ae.addColorStop(1,"#cfc5b4"),e.fillStyle=ae,e.fillRect(D,x,W-D,Math.max(1.5,q-x)),e.strokeStyle="rgba(30, 26, 22, 0.55)",e.lineWidth=.8,e.strokeRect(D,x,W-D,Math.max(1.5,q-x));let pe=Math.max(1,Math.floor(w/24));e.strokeStyle="rgba(42, 34, 28, 0.26)",e.lineWidth=.6;for(let ce=pe;ce<w;ce+=pe){let[,de]=t.toPx(l,y+ce*_.tMm);e.beginPath(),e.moveTo(D,de),e.lineTo(W,de),e.stroke()}if(!C&&H&&w>0){let ce=V?H[p.N-w]:H[w-1];if(ce&&(e.fillStyle=ce.color,e.fillRect(D,x-1.2,W-D,2.2)),!a){e.font='600 9px "SF Mono", monospace',e.fillStyle="#f4efe6",e.textAlign="center";let de=V?`IN: ${w}/${p.N}`:`OUT: ${w}/${p.N}`;e.fillText(de,(D+W)*.5,q+12)}}};g(S.combs.xIn,P.zInComb,P.inRemaining,p.inDeck,!0),g(S.combs.xOut,P.zOutComb,P.outCount,p.targetDeck,!1),e.restore()}{e.save();let[g,F]=t.toPx(i.chuteCx,i.chuteCz),y=(i.rChute-i.chuteHalfGap)*t.scale,w=(i.rChute+i.chuteHalfGap)*t.scale,H=-Math.PI*.5,V=-Math.PI*.5+$e;e.strokeStyle=N.tag==="C4"?"#ffb85c":"rgba(203, 213, 225, 0.55)",e.lineWidth=Math.max(1.5,i.chuteWallT*t.scale),e.beginPath(),e.arc(g,F,w,H,V,!1),e.stroke(),e.strokeStyle="rgba(203, 213, 225, 0.36)",e.lineWidth=Math.max(1.2,i.chuteWallT*t.scale*.85),e.beginPath(),e.arc(g,F,y,H,V,!1),e.stroke();let J=-Math.sin(fe),Q=Math.cos(fe);for(let pe of[-1,1]){let ce=pe*i.chuteHalfGap,[de,be]=t.toPx(Ke+J*ce,qe+Q*ce),[Ce,Ie]=t.toPx(m.cx+m.rShroudOut*Math.cos(fe)+J*ce,m.cz+m.rShroudOut*Math.sin(fe)+Q*ce);e.strokeStyle="rgba(203, 213, 225, 0.38)",e.lineWidth=1.2,e.beginPath(),e.moveTo(de,be),e.lineTo(Ce,Ie),e.stroke()}let[E,O]=t.toPx(m.cx,m.cz),l=(m.rShroudIn+m.rShroudOut)*.5*t.scale,h=6.5*ge,z=ie(177*ge,121*ge,P.shutterOpenFrac),D=ie(183*ge,187*ge,P.shutterOpenFrac);e.strokeStyle="rgba(203, 213, 225, 0.44)",e.lineWidth=Math.max(2,1.4*t.scale),e.beginPath(),e.arc(E,O,l,-(fe+h),-z,!0),e.stroke(),e.beginPath(),e.arc(E,O,l,-D,-(fe-h),!0),e.stroke();let[x,W]=t.toPx(b.bridge.xMin,b.bridge.zTop),[q,ae]=t.toPx(b.bridge.xMax,b.bridge.zBot);e.fillStyle=N.tag==="U2"?"#38bdf8":"#cbd5e1",e.fillRect(x,W,q-x,Math.max(2,ae-W)),e.restore()}{e.save(),e.strokeStyle=N.tag==="U1"||N.tag==="M2.3"?"#ffb85c":"#cbd5e1",e.lineWidth=Math.max(2,b.plow.bladeT*t.scale),e.lineCap="round",e.beginPath();for(let H=0;H<=24;H++){let V=Ye(H/24,P.plowRetractFrac),[J,Q]=t.toPx(V.x,V.z);H===0?e.moveTo(J,Q):e.lineTo(J,Q)}e.stroke();let[g,F]=t.toPx(b.plow.pivot.x,b.plow.pivot.z);e.fillStyle="#c99f68",e.beginPath(),e.arc(g,F,Math.max(2.2,2.2*t.scale),0,Math.PI*2),e.fill();let y=ie(d.R1_Pick.cx,d.R1_Pick.retractCx,P.r1RetractFrac);B(t,y,d.R1_Pick.cz,d.R1_Pick.r,"#1d4ed8","#60a5fa",-P.rollerSpinPhase,{tag:"R1",activeGlow:N.tag==="C1"||N.tag==="C2"}),B(t,d.R2_FRR_Feed.cx,d.R2_FRR_Feed.cz,d.R2_FRR_Feed.r,"#1d4ed8","#60a5fa",-P.rollerSpinPhase,{tag:"R2",activeGlow:N.tag==="C3"||N.tag==="R2"});let w=P.frrBrakeLocked?0:P.rollerSpinPhase*.92;B(t,d.R3_FRR_Brake.cx,d.R3_FRR_Brake.cz,d.R3_FRR_Brake.r,"#b45309","#f59e0b",w,{tag:"R3",activeGlow:N.tag==="C3",lockedGlow:P.frrBrakeLocked}),B(t,d.R4_Mid_In.cx,d.R4_Mid_In.cz,d.R4_Mid_In.r,"#0f766e","#2dd4bf",-P.rollerSpinPhase*2.1,{tag:"R4",activeGlow:N.tag==="C5"}),B(t,d.R4_Mid_Out.cx,d.R4_Mid_Out.cz,d.R4_Mid_Out.r,"#475569","#94a3b8",P.rollerSpinPhase*2.1,{activeGlow:N.tag==="C5"}),B(t,d.R5_Lch_In.cx,d.R5_Lch_In.cz,d.R5_Lch_In.r,"#0f766e","#2dd4bf",-P.rollerSpinPhase*2.4,{tag:"R5",activeGlow:N.tag==="C7"||N.tag==="C8"}),B(t,d.R5_Lch_Out.cx,d.R5_Lch_Out.cz,d.R5_Lch_Out.r,"#475569","#94a3b8",P.rollerSpinPhase*2.4,{activeGlow:N.tag==="C7"}),B(t,d.R6_Exit_Low.cx,d.R6_Exit_Low.cz,d.R6_Exit_Low.r,"#047857","#34d399",P.exitRollerPhase,{tag:a?"R6":"",activeGlow:N.tag==="U2"}),e.globalAlpha=ie(1,.25,P.r7RetractFrac),B(t,d.R7_Exit_Sq.cx,d.R7_Exit_Sq.cz,d.R7_Exit_Sq.r,"#b45309","#fbbf24",-P.exitRollerPhase*.85,{tag:a?"R7":"",activeGlow:N.tag==="U3"}),e.restore()}{e.save();let g=S.sensors.veml3328,[F,y]=t.toPx(g.cx,g.cz);e.fillStyle="#0ea5e9",e.fillRect(F-2.2*t.scale,y-2.2*t.scale,4.4*t.scale,4.4*t.scale);let w=S.sensors.murata,H=(l,h,z)=>{let[D,x]=t.toPx(l,h);e.save(),e.translate(D,x),e.rotate(-(fe-Math.PI*.5));let W=w.bodyW*t.scale,q=w.bodyH*t.scale;e.fillStyle=P.murataTripped?"#9f1239":"#065f46",e.strokeStyle=P.murataTripped?"#fb7185":"#34d399",e.lineWidth=1.2,e.beginPath(),e.roundRect(-W*.5,-q*.5,W,q,2),e.fill(),e.stroke(),(a||t.scale>=2)&&(e.fillStyle="#ecfdf5",e.font='700 7.5px "SF Mono", monospace',e.textAlign="center",e.textBaseline="middle",e.fillText(z,0,0)),e.restore()};H(w.tx.cx,w.tx.cz,"TX"),H(w.rx.cx,w.rx.cz,"RX");let[V,J]=t.toPx(w.tx.cx,w.tx.cz),[Q,E]=t.toPx(w.rx.cx,w.rx.cz),O=P.murataTripped?"#fb7185":"#34d399";if(e.strokeStyle=P.murataActive?O:"rgba(52, 211, 153, 0.22)",e.lineWidth=P.murataActive?1.8:1,e.setLineDash([3,3]),e.beginPath(),e.moveTo(V,J),e.lineTo(Q,E),e.stroke(),e.setLineDash([]),P.murataActive){let l=f.cursor.tSec*4.5%1,h=Q-V,z=E-J,D=Math.atan2(z,h);for(let x=0;x<4;x++){let W=(l+x*.25)%1,q=P.murataTripped&&W>.52?1.04-W:W,ae=V+h*q,pe=J+z*q;e.strokeStyle=P.murataTripped&&W>.52?"rgba(251, 113, 133, 0.85)":O,e.globalAlpha=.85*Math.sin(W*Math.PI),e.lineWidth=1.6,e.beginPath(),e.arc(ae,pe,4.5*t.scale,D-.55,D+.55),e.stroke()}}e.restore()}let K=(g,F=!1)=>{if(!g||!g.spine||g.spine.length<2)return;let y=g.spine,w=Math.max(a?2.8:2.4,_.tMm*t.scale*(a?2.4:3.2));e.save(),e.lineCap="round",e.lineJoin="round",e.strokeStyle=F?"rgba(251, 113, 133, 0.45)":"rgba(255, 184, 92, 0.35)",e.lineWidth=w+4.5,e.beginPath();for(let E=0;E<y.length;E++){let[O,l]=t.toPx(y[E].x,y[E].z);E===0?e.moveTo(O,l):e.lineTo(O,l)}e.stroke(),e.lineWidth=w;for(let E=0;E<y.length-1;E++){let[O,l]=t.toPx(y[E].x,y[E].z),[h,z]=t.toPx(y[E+1].x,y[E+1].z);e.strokeStyle=F?"#fb7185":At(y[E].strainPct),e.beginPath(),e.moveTo(O,l),e.lineTo(h,z),e.stroke()}let[H,V]=t.toPx(g.le.x,g.le.z),[J,Q]=t.toPx(g.te.x,g.te.z);if(e.fillStyle=F?"#fb7185":"#34d399",e.beginPath(),e.moveTo(H,V-4),e.lineTo(H+4,V),e.lineTo(H,V+4),e.lineTo(H-4,V),e.closePath(),e.fill(),e.fillStyle="#94a3b8",e.beginPath(),e.arc(J,Q,2.5,0,Math.PI*2),e.fill(),!C&&g.card){let E=y[Math.floor(y.length*.5)],[O,l]=t.toPx(E.x,E.z),h=F?`${g.card.label} (2ND)`:g.card.label;e.font=`700 ${a?11:10}px "SF Mono", monospace`;let z=e.measureText(h).width,D=O-z*.5-5,x=l-(F?-8:22);e.fillStyle="rgba(14, 12, 10, 0.92)",e.beginPath(),e.roundRect(D,x,z+10,16,4),e.fill(),e.strokeStyle=F?"#fb7185":g.card.color,e.lineWidth=1.1,e.stroke(),e.fillStyle=F?"#fecdd3":g.card.color,e.textAlign="center",e.textBaseline="middle",e.fillText(h,O,x+8.5)}e.restore()};if(f.cards.piggybackCard&&K(f.cards.piggybackCard,!0),f.cards.activeCard&&K(f.cards.activeCard,!1),!C&&u.vectors&&f.activeContact.vectors)for(let g of f.activeContact.vectors)X(t,g.x,g.z,g.dx,g.dz,g.color,g.label,a);if(!C&&!a&&u.labels){let g=[[55,578,"INPUT COMB (X=+55)"],[107.86,578,"RICOH FRR NIP"],[152,540,"R=38 PTFE CHUTE"],[146,463,"300kHz MURATA"],[43,336,"188.4mm 54-SLOT DRUM"],[-14,456,"9:00 304L PLOW"],[-90,383,"OUTPUT COMB (X=-90)"],[-112,434,"R7 SQRE"]];e.save(),e.font='600 8.5px "SF Mono", monospace',e.textAlign="center";for(let[F,y,w]of g){let[H,V]=t.toPx(F,y),J=e.measureText(w).width;e.fillStyle="rgba(18, 16, 14, 0.78)",e.fillRect(H-J*.5-3,V-8,J+6,11),e.fillStyle="rgba(201, 159, 104, 0.86)",e.fillText(w,H,V)}e.restore()}}function Y(t){e.save(),e.font='9px "SF Mono", monospace',e.fillStyle="rgba(181, 170, 156, 0.55)",e.textAlign="center";for(let p=-100;p<=150;p+=50){let[u]=t.toPx(p,se.zMin);u>38&&u<T-16&&e.fillText(`${p}`,u,o-8)}e.textAlign="right",e.textBaseline="middle";let f=Math.max(30,t.originX-8);for(let p=350;p<=550;p+=50){let[,u]=t.toPx(se.xMin,p);u>46&&u<o-24&&e.fillText(`${p}`,f,u)}e.restore()}function le(t,f,p,u,M){e.save(),e.scale($,$),e.fillStyle="#13110f",e.fillRect(0,0,T,o);let a=ee(p),C=t.activeContact.focal||{x:43,z:415};n||(R=C.x,G=C.z,A=C.x,L=C.z,p==="zoom_stage"&&(I=t.step.phaseId==="P0"||t.step.phaseId==="P4"?1.15:2.55),n=!0);let r=1-Math.exp(-10*te(M,.001,.05));R+=(C.x-R)*r,G+=(C.z-G)*r;let m=a;if(p==="zoom_stage"){let i=t.step.phaseId==="P0"||t.step.phaseId==="P4"?1.15:2.55;I+=(i-I)*r,A+=(C.x-A)*r,L+=(C.z-L)*r,m=ne(A,L,a.scale*I,0,0,T,o)}else I+=(1-I)*r,A+=((se.xMin+se.xMax)*.5-A)*r,L+=((se.zMin+se.zMax)*.5-L)*r;if(oe=m,U(m,t,f,u,{isLoupe:!1,isMini:!1}),u.grid&&p!=="zoom_stage"&&Y(m),p==="static_loupe"){let i=a.loupeSize,d=19.5,[b,_]=m.toPx(R-d,G+d),[P,N]=m.toPx(R+d,G-d),K=14,g=Math.max(54,Math.min(o-i-32,(o-i)*.44));e.save(),e.strokeStyle="rgba(255, 184, 92, 0.85)",e.lineWidth=1.25,e.setLineDash([4,3]),e.strokeRect(b,_,P-b,N-_),e.setLineDash([]);let F=K+i*.5<(b+P)*.5?K+i:K,y=g+i*.5,w=K+i*.5<(b+P)*.5?b:P,H=(_+N)*.5;e.strokeStyle="rgba(255, 184, 92, 0.45)",e.lineWidth=1,e.beginPath(),e.moveTo(F,y),e.lineTo(w,H),e.stroke(),e.save(),e.shadowColor="rgba(0, 0, 0, 0.65)",e.shadowBlur=18,e.fillStyle="#100e0c",e.beginPath(),e.roundRect(K,g,i,i,12),e.fill(),e.shadowBlur=0,e.clip();let V=i/(d*2),J=ne(R,G,V,K,g,i,i);U(J,t,f,u,{isLoupe:!0,isMini:!1}),e.fillStyle="rgba(16, 14, 12, 0.84)",e.fillRect(K,g,i,22),e.font='700 9.5px "SF Mono", monospace',e.fillStyle="#ffb85c",e.textAlign="left",e.textBaseline="middle",e.fillText(`3.2\xD7 LOUPE \xB7 ${t.step.tag}`,K+8,g+11.5);let Q=5*V,E=K+i-Q-10,O=g+i-11;e.strokeStyle="rgba(244, 239, 230, 0.78)",e.lineWidth=1.5,e.beginPath(),e.moveTo(E,O-3),e.lineTo(E,O),e.lineTo(E+Q,O),e.lineTo(E+Q,O-3),e.stroke(),e.font='8.5px "SF Mono", monospace',e.fillStyle="#b5aa9c",e.textAlign="center",e.fillText("5 mm",E+Q*.5,O-6),e.restore(),e.strokeStyle="rgba(201, 159, 104, 0.72)",e.lineWidth=1.5,e.beginPath(),e.roundRect(K,g,i,i,12),e.stroke(),e.restore()}if(p==="zoom_stage"){let _=o-152-28;e.save(),e.fillStyle="rgba(16, 14, 12, 0.90)",e.beginPath(),e.roundRect(14,_,166,152,10),e.fill(),e.save(),e.clip();let P=Math.min(156/tt,130/Oe),N=ne((se.xMin+se.xMax)*.5,(se.zMin+se.zMax)*.5,P,14,_+12,166,140);U(N,t,f,{grid:!1,vectors:!1,pitches:!1,labels:!1},{isMini:!0});let[K,g]=N.toPx(...m.toMm(0,0)),[F,y]=N.toPx(...m.toMm(T,o));e.strokeStyle="#ffb85c",e.lineWidth=1.25,e.strokeRect(K,g,F-K,y-g),e.restore(),e.strokeStyle="rgba(201, 159, 104, 0.55)",e.lineWidth=1.2,e.beginPath(),e.roundRect(14,_,166,152,10),e.stroke(),e.font='700 8.5px "SF Mono", monospace',e.fillStyle="#c99f68",e.fillText("STATIC OVERVIEW",22,_+12),e.restore()}if(k){e.save();let i=`X=${k.x.toFixed(1)} mm \xB7 Z=${k.z.toFixed(1)} mm`;e.font='10px "SF Mono", monospace';let d=e.measureText(i).width;e.fillStyle="rgba(18, 16, 14, 0.85)",e.beginPath(),e.roundRect(38,o-25,d+14,18,5),e.fill(),e.strokeStyle="rgba(201, 159, 104, 0.30)",e.lineWidth=1,e.stroke(),e.fillStyle="#d6ccc0",e.fillText(i,45,o-13),e.restore()}e.restore()}function xe(t,f,p){if(!oe)return null;let u=c.getBoundingClientRect(),M=t-u.left,a=f-u.top,[C,r]=oe.toMm(M,a),m=null,i=15;for(let P of["C1","C2","C3","C4","C5","C6","C7","C8","C9","U1","U2","U3","U4"]){let N=Se[P].focal,K=Math.hypot(C-N.x,r-N.z);K<i&&(i=K,m=P)}if(m)return{type:"contact",tag:m,x:C,z:r};let d=C-S.drum.cx,b=r-S.drum.cz,_=Math.hypot(d,b);if(_>=30&&_<=96&&p){let P=Math.atan2(b,d),N=-1,K=.08;for(let g=0;g<54;g++){let F=Fe(g,p.mechanism.drumTheta),y=Math.abs(Math.atan2(Math.sin(P-F),Math.cos(P-F)));y<K&&(K=y,N=g)}if(N>=0)return{type:"slot",slot:N,card:p.cards.drumSlots[N]}}return null}function s(t,f){if(!oe||t===null){k=null;return}let p=c.getBoundingClientRect(),[u,M]=oe.toMm(t-p.left,f-p.top);k=u>=se.xMin&&u<=se.xMax&&M>=se.zMin&&M<=se.zMax?{x:u,z:M}:null}return me(),{resize:me,render:le,hitTest:xe,setPointer:s,snapToState:ue}}function gt({onSelectCard:c,onSelectStep:e}){let v=document.getElementById("insp-tag"),T=document.getElementById("insp-title"),o=document.getElementById("insp-status"),$=document.getElementById("insp-surf-a"),I=document.getElementById("insp-surf-b"),A=document.getElementById("insp-kpis"),L=document.getElementById("insp-eq"),R=document.getElementById("scope-canvas"),G=R.getContext("2d"),n=document.getElementById("con-seed"),k=document.getElementById("con-match"),oe=document.getElementById("con-seq-stats"),ue=document.getElementById("seq-matrix"),me=document.getElementById("console-log"),ee=document.querySelectorAll("[data-matrix-sort]"),ne="target",X=new Map,B=-1,Z=null,U=-1;ee.forEach(t=>t.addEventListener("click",()=>{ne=t.dataset.matrixSort,ee.forEach(f=>f.classList.toggle("active",f.dataset.matrixSort===ne)),Z&&Y(Z)}));function Y(t){Z=t,ue.innerHTML="",X=new Map;let f=ne==="target"?t.targetMeta.map(u=>({card:u.card,slot:u.slot,sub:`S${String(u.slot).padStart(2,"0")}`,isTop:u.targetPos===t.N-1})):t.loadPlan.map(u=>({card:u.card,slot:u.slot,sub:`S${String(u.slot).padStart(2,"0")}`,isTop:u.targetPos===t.N-1})),p=t.N<=12?6:9;ue.style.gridTemplateColumns=`repeat(${p}, 1fr)`;for(let u of f){let M=document.createElement("button");M.className="seq-chip",M.title=`${u.card.label} \u2192 Slot ${u.sub}${u.isTop?" (TOP \xB7 DEAL 1ST)":""} \u2014 Click to jump to Load/Unload`,M.innerHTML=`<span class="sc-card" style="color:${u.card.color}">${u.card.label}</span><span class="sc-slot">${u.isTop?"TOP":u.sub}</span>`,M.addEventListener("click",()=>{c&&c(u.card.id)}),ue.appendChild(M),X.set(u.card.id,M)}n.textContent=`SEED ${t.seedHex} \xB7 ${t.N} CARDS`}function le(t){me.innerHTML="",B=0,U=-1}function xe(t){let f=R.parentElement.getBoundingClientRect(),p=Math.max(220,Math.floor(f.width)),u=Math.max(66,Math.floor(f.height)),M=Math.min(window.devicePixelRatio||1,2);(R.width!==Math.round(p*M)||R.height!==Math.round(u*M))&&(R.width=Math.round(p*M),R.height=Math.round(u*M));let a=G;a.save(),a.scale(M,M),a.fillStyle="#0e0c0a",a.fillRect(0,0,p,u),a.strokeStyle="rgba(201, 159, 104, 0.08)",a.lineWidth=.7;for(let r=24;r<p;r+=36)a.beginPath(),a.moveTo(r,0),a.lineTo(r,u),a.stroke();for(let r=16;r<u;r+=18)a.beginPath(),a.moveTo(0,r),a.lineTo(p,r),a.stroke();let C=t?.type||"scurve";if(C==="us300k"){let r=t.activeDb,m=t.tripped,i=m?.1:.62;a.font='700 8.5px "SF Mono", monospace',a.fillStyle=m?"#fb7185":"#34d399",a.fillText(`MURATA 300 kHz RX \xB7 A=${r.toFixed(1)} dB (${m?"2-SHEET TRIP!":"1-CARD PASS"})`,8,12);let d=u*.54;a.strokeStyle="rgba(255, 184, 92, 0.65)",a.setLineDash([4,3]),a.beginPath(),a.moveTo(8,d),a.lineTo(p-8,d),a.stroke(),a.setLineDash([]),a.fillStyle="#ffb85c",a.textAlign="right",a.fillText("74.0 dB THRESH",p-8,d-3),a.textAlign="left";let b=u*.64,_=u*.3;a.strokeStyle=m?"#fb7185":"#34d399",a.lineWidth=1.4,a.beginPath();for(let P=0;P<=140;P++){let N=P/140,K=8+N*(p-16),g=Math.exp(-Math.pow((N-.48)/.16,2)),F=Math.sin(N*Math.PI*38+(t.phase||0)*10),y=b-g*F*_*i;P===0?a.moveTo(K,y):a.lineTo(K,y)}a.stroke()}else if(C==="frr_cmp"){a.font='700 8.5px "SF Mono", monospace',a.fillStyle=t.arresting?"#fb7185":"#c99f68",a.fillText(t.arresting?"FRR SLIP CLUTCH LOCKED \xB7 F_cc < F_slip < F_feed (2-CARD ARREST!)":"FRR SEPARATION INEQUALITY \xB7 F_cc < F_slip (1.60 N) < F_feed",8,12);let r=3.2;[{lbl:"F_cc (2c drag)",v:t.fCc,col:"#fb7185"},{lbl:"F_slip (R3)",v:t.fSlip,col:"#ffb85c"},{lbl:"F_feed (R2)",v:t.fFeed,col:"#34d399"}].forEach((i,d)=>{let b=22+d*16,_=te(i.v/r,0,1)*(p-148);a.fillStyle="#b5aa9c",a.font='8.5px "SF Mono", monospace',a.fillText(i.lbl,8,b+8),a.fillStyle="rgba(255,255,255,0.06)",a.fillRect(96,b,p-148,10),a.fillStyle=i.col,a.fillRect(96,b,_,10),a.fillStyle="#f4efe6",a.fillText(`${i.v.toFixed(2)}N`,100+_,b+8)})}else if(C==="strain"){a.font='700 8.5px "SF Mono", monospace',a.fillStyle="#ffb85c",a.fillText(`EULER-BERNOULLI BENDING \xB7 \u03C3=${t.sigmaMPa.toFixed(1)} / ${t.sigmaY} MPa (${t.sfBend.toFixed(2)}\xD7 SF)`,8,12);let r=u-12;a.strokeStyle="rgba(251, 113, 133, 0.55)",a.setLineDash([4,3]),a.beginPath(),a.moveTo(8,22),a.lineTo(p-8,22),a.stroke(),a.setLineDash([]),a.strokeStyle="#ffb85c",a.lineWidth=2,a.beginPath();for(let m=0;m<=80;m++){let i=m/80,d=8+i*(p-16),b=i>.15&&i<.85?1:i<=.15?i/.15:(1-i)/.15,_=te(t.sigmaMPa/t.sigmaY,0,.95),P=r-b*_*(r-22);m===0?a.moveTo(d,P):a.lineTo(d,P)}a.stroke()}else if(C==="pitch"){a.font='700 8.5px "SF Mono", monospace',a.fillStyle="#38bdf8",a.fillText("POSITIVE TRANSPORT PITCH CHAIN (ALL \u2264 51.6 mm < 63.5 mm CARD)",8,12);let r=(p-28)/160,m=14,i=(d,b,_,P,N)=>{a.fillStyle=N,a.fillRect(m+d*r,P,b*r,10),a.fillStyle="#0e0c0a",a.font='700 8px "SF Mono", monospace',a.fillText(_,m+d*r+4,P+8)};i(0,39.86,"P12 39.9",24,"#3b82f6"),i(39.86,51.59,"P23 51.6",24,"#14b8a6"),i(91.45,51.59,"P34 51.6",24,"#10b981"),i(44,63.5,"63.50 mm CARD (+11.9 mm DUAL-NIP OVERLAP)",42,"#ffb85c")}else if(C==="plow"||C==="buckle"||C==="frr_bar"){let r=C==="plow"?[{label:"Plow \u03B1_p",val:t.alphaP,max:80,color:"#38bdf8",unit:"\xB0"},{label:"Jam \u03B1_lock",val:t.alphaLock,max:80,color:"#34d399",unit:"\xB0"}]:C==="buckle"?[{label:"F_cc drag",val:t.fCc,max:2.5,color:"#fb7185",unit:"N"},{label:"R7 F_drv",val:t.fDrv,max:2.5,color:"#34d399",unit:"N"},{label:"Euler F_cr",val:t.fCr,max:2.5,color:"#ffb85c",unit:"N"}]:t.bars.map(m=>({...m,unit:"N"}));a.font='700 8.5px "SF Mono", monospace',a.fillStyle="#c99f68",a.fillText(C==="plow"?`LOG-SPIRAL ANTI-JAM MARGIN \xB7 SF = ${t.sfPlow.toFixed(2)}\xD7`:C==="buckle"?`ANTI-BUCKLING EULER MARGIN \xB7 SF = ${t.sfBuckle.toFixed(2)}\xD7`:t.title||"FORCE BALANCE",8,12),r.forEach((m,i)=>{let d=22+i*16,b=te(m.val/m.max,0,1)*(p-140);a.fillStyle="#b5aa9c",a.font='8.5px "SF Mono", monospace',a.fillText(m.label,8,d+8),a.fillStyle="rgba(255,255,255,0.06)",a.fillRect(88,d,p-140,10),a.fillStyle=m.color,a.fillRect(88,d,b,10),a.fillStyle="#f4efe6",a.fillText(`${m.val.toFixed(2)}${m.unit}`,92+b,d+8)})}else{a.font='700 8.5px "SF Mono", monospace',a.fillStyle=C==="verify"?"#34d399":"#38bdf8",a.fillText(C==="verify"?"RP2350B PERMUTATION AUDIT \xB7 OUT[0..N-1] === TARGET[0..N-1] \xB7 TV = 0.00000 \u2713":C==="energy"?`IMPACT KE = ${(t.keHub||.11).toFixed(3)} mJ \xB7 SEALED = ${(t.dbaSealed||4.4).toFixed(1)} dBA`:"C\xB2 MINIMUM-JERK QUINTIC S-CURVE \xB7 75 kHz FOC DIRECT DRIVE",8,12);let r=u-10;a.strokeStyle=C==="verify"?"#34d399":"#38bdf8",a.lineWidth=1.8,a.beginPath();for(let m=0;m<=80;m++){let i=m/80,d=8+i*(p-16),b=Math.sin(i*Math.PI),_=C==="verify"?r-(u-28)*.72:r-b*b*(u-28);m===0?a.moveTo(d,_):a.lineTo(d,_)}a.stroke()}a.restore()}function s(t,f){t!==Z&&(Y(t),le(t));let p=f.activeContact;v.textContent=p.tag,T.textContent=p.title,o.textContent=p.statusText,o.className=`insp-badge st-${p.status.toLowerCase()}`,$.textContent=p.surfaceA,I.textContent=p.surfaceB,L.textContent=p.equation,A.innerHTML=p.kpis.map(M=>`<div class="kpi-cell"><span class="kpi-k">${M.k}</span><span class="kpi-v c-${M.c}">${M.v}</span></div>`).join(""),xe(p.scopeData);for(let[M,a]of X.entries()){let C=f.cards.cardStatus.get(M)||"QUEUED";a.dataset.state=C}oe.textContent=`Placed ${f.counts.placedCount}/${f.counts.N} \xB7 Verified ${f.counts.verifiedCount}/${f.counts.N}`,f.counts.matchVerified?(k.textContent=`PLAN === ACTUAL (${f.counts.N}/${f.counts.N} \u2713)`,k.className="match-pill ok"):f.step.hasUsFault||f.step.hasFrrFault?(k.textContent=f.step.hasUsFault?"FAULT \xB7 300kHz RECOVERY":"FRR CLUTCH ARREST",k.className="match-pill warn"):(k.textContent=`EXECUTING ${f.phase.short.toUpperCase()}`,k.className="match-pill run");let u=f.cursor.stepIdx+1;if(u<B)for(;me.childElementCount>u;)me.removeChild(me.lastElementChild);else if(u>B){let M=document.createDocumentFragment();for(let a=Math.max(0,B);a<u;a++){let C=t.logLines[a],r=document.createElement("button");r.className=`log-row sev-${C.sev.toLowerCase()}`,r.dataset.stepIdx=String(C.stepIdx),r.innerHTML=`<span class="lg-t">${C.tStr}</span><span class="lg-a">[${C.addr}]</span><span class="lg-s">${C.sub}</span><span class="lg-m">${C.msg}</span>`,r.addEventListener("click",()=>{e&&e(C.stepIdx)}),M.appendChild(r)}me.appendChild(M)}if(B=u,U!==f.cursor.stepIdx){let M=me.querySelector(".log-row.active");M&&M.classList.remove("active");let a=me.lastElementChild;a&&(a.classList.add("active"),a.scrollIntoView({block:"nearest"})),U=f.cursor.stepIdx}}return{update:s}}var ot=["NONE","FRR_BRAKE_ARREST","ULTRASONIC_RETRACT"],at=["static_loupe","zoom_stage","static_full"],st=[.25,.5,1,2,4];function St(){let c=document.getElementById("cross-canvas"),e=ht(c),v=document.getElementById("hud-phase"),T=document.getElementById("hud-trip"),o=document.getElementById("contact-rail"),$=document.getElementById("scrub-scope"),I=document.getElementById("scrubber"),A=document.getElementById("time-readout"),L=document.getElementById("btn-play"),R=document.getElementById("btn-fault"),G=document.getElementById("btn-reseed"),n={seed:1251942856,deckMaterialId:"FRESH_LINEN",deckModeId:"PITCH_54",speedModeId:"PITCH_45",faultModeId:"NONE",level:3,viewMode:"static_loupe",playing:!1,rate:1,toggles:{vectors:!0,grid:!0,pitches:!1,labels:!0},cursor:{stepIdx:0,subU:.55}},k=je({seed:n.seed,deckModeId:n.deckModeId,deckMaterialId:n.deckMaterialId,speedModeId:n.speedModeId,faultModeId:n.faultModeId});function oe(){let s=k.steps.findIndex(t=>t.phaseId==="P1"&&t.k===0&&t.tag==="C3");n.cursor={stepIdx:s>=0?s:0,subU:.55}}oe();function ue(s){o.innerHTML="";let t=u=>{let M=document.createElement("span");return M.className="rail-lbl",M.textContent=u,M},f=()=>{let u=document.createElement("span");return u.className="rail-sep",u},p=(u,M=!1)=>{let a=document.createElement("button");return a.className=`c-pill${M?" rec":""}`,a.dataset.contactTag=u,a.textContent=u,a.addEventListener("click",()=>ne(u)),a};o.appendChild(t("LOAD"));for(let u of Be)if(o.appendChild(p(u)),u==="C6"&&s)for(let M of Ze)o.appendChild(p(M,!0));o.appendChild(f()),o.appendChild(t("UNLOAD"));for(let u of Je)o.appendChild(p(u))}ue(!1);let me=gt({onSelectCard(s){let t=k.cardTripMap.get(s);if(!t)return;let u=k.steps[n.cursor.stepIdx].tripIdx===t.loadTripIdx&&t.unloadTripIdx>=0?t.unloadTripIdx:t.loadTripIdx,M=k.trips[u],a=M.kind==="load"?"C3":"U1",C=M.stepStart;for(let r=M.stepStart;r<=M.stepEnd;r++)if(k.steps[r].tag===a){C=r;break}n.playing=!1,n.cursor={stepIdx:C,subU:.5},B()},onSelectStep(s){n.playing=!1,n.cursor={stepIdx:te(s,0,k.steps.length-1),subU:.5},B()}});function ee(s=!1){let t=k.steps[n.cursor.stepIdx],f=t?t.tag:"C3",p=t&&t.k!==void 0?t.k:0,u=t?t.phaseId:"P1";if(k=je({seed:n.seed,deckModeId:n.deckModeId,deckMaterialId:n.deckMaterialId,speedModeId:n.speedModeId,faultModeId:n.faultModeId}),ue(n.faultModeId==="ULTRASONIC_RETRACT"),s){let M=k.steps.findIndex(a=>a.phaseId===u&&a.k===p&&a.tag===f);M<0&&(M=k.steps.findIndex(a=>a.tag===f)),M<0&&(M=0),n.cursor={stepIdx:M,subU:.55}}else oe();B()}function ne(s){let t=k.steps[n.cursor.stepIdx],f=Je.includes(s),p=Ze.includes(s),u=-1;if(p)u=k.steps.findIndex(M=>M.tag===s);else if(!f&&t.phaseId==="P1"){let M=k.trips[t.tripIdx];for(let a=M.stepStart;a<=M.stepEnd;a++)if(k.steps[a].tag===s){u=a;break}}else if(f&&t.phaseId==="P3"){let M=k.trips[t.tripIdx];for(let a=M.stepStart;a<=M.stepEnd;a++)if(k.steps[a].tag===s){u=a;break}}u<0&&(u=k.steps.findIndex(M=>M.tag===s)),u>=0&&(n.level=3,n.playing=!1,n.cursor={stepIdx:u,subU:.55},B())}function X(s,t=null){let f=t||n.level,p=k.steps[n.cursor.stepIdx];if(n.playing=!1,f===1){let u=Le.findIndex(r=>r.id===p.phaseId),M=te(u+s,0,Le.length-1),a=Le[M].id,C=k.phaseBounds[a];n.cursor={stepIdx:C.stepStart,subU:.5}}else if(f===2){let u=te(p.tripIdx+s,0,k.trips.length-1),M=k.trips[u];n.cursor={stepIdx:M.stepStart,subU:.08}}else{let u=te(n.cursor.stepIdx+s,0,k.steps.length-1);n.cursor={stepIdx:u,subU:.55}}B()}function B(){document.querySelectorAll("[data-deck-mat]").forEach(t=>t.classList.toggle("active",t.dataset.deckMat===n.deckMaterialId)),document.querySelectorAll("[data-deck-size]").forEach(t=>t.classList.toggle("active",t.dataset.deckSize===n.deckModeId)),document.querySelectorAll("[data-speed]").forEach(t=>t.classList.toggle("active",t.dataset.speed===n.speedModeId)),document.querySelectorAll("[data-view]").forEach(t=>t.classList.toggle("active",t.dataset.view===n.viewMode)),document.querySelectorAll("[data-tog]").forEach(t=>t.classList.toggle("active",!!n.toggles[t.dataset.tog])),document.querySelectorAll("[data-level]").forEach(t=>t.classList.toggle("active",Number(t.dataset.level)===n.level)),document.querySelectorAll("[data-rate]").forEach(t=>t.classList.toggle("active",Number(t.dataset.rate)===n.rate));let s=mt[n.faultModeId];R.textContent=n.faultModeId==="NONE"?"Fault: Nominal":s.label,R.classList.toggle("fault-on",n.faultModeId!=="NONE"),L.innerHTML=n.playing?"&#10074;&#10074; Pause":"&#9654; Play"}document.querySelectorAll("[data-deck-mat]").forEach(s=>s.addEventListener("click",()=>{n.deckMaterialId=s.dataset.deckMat,ee(!0)})),document.querySelectorAll("[data-deck-size]").forEach(s=>s.addEventListener("click",()=>{n.deckModeId=s.dataset.deckSize,ee(!1)})),document.querySelectorAll("[data-speed]").forEach(s=>s.addEventListener("click",()=>{n.speedModeId=s.dataset.speed,ee(!0)})),G.addEventListener("click",()=>{n.seed=Math.imul(n.seed^2654435769,2654435761)+Date.now()>>>0,ee(!1)}),R.addEventListener("click",()=>{let s=(ot.indexOf(n.faultModeId)+1)%ot.length;if(n.faultModeId=ot[s],ee(!1),n.faultModeId==="FRR_BRAKE_ARREST"){let t=k.steps.findIndex(f=>f.k===k.faultCardK&&f.tag==="C3");t>=0&&(n.cursor={stepIdx:t,subU:.55})}else if(n.faultModeId==="ULTRASONIC_RETRACT"){let t=k.steps.findIndex(f=>f.k===k.faultCardK&&f.tag==="C6");t>=0&&(n.cursor={stepIdx:t,subU:.55})}B()}),document.querySelectorAll("[data-view]").forEach(s=>s.addEventListener("click",()=>{n.viewMode=s.dataset.view,B()})),document.querySelectorAll("[data-tog]").forEach(s=>s.addEventListener("click",()=>{let t=s.dataset.tog;n.toggles[t]=!n.toggles[t],B()})),document.querySelectorAll("[data-level]").forEach(s=>s.addEventListener("click",()=>{n.level=Number(s.dataset.level),B()})),document.querySelectorAll("[data-rate]").forEach(s=>s.addEventListener("click",()=>{n.rate=Number(s.dataset.rate),B()})),document.getElementById("btn-reset").addEventListener("click",()=>{n.playing=!1,n.cursor={stepIdx:0,subU:0},B()}),document.getElementById("btn-prev").addEventListener("click",()=>X(-1)),document.getElementById("btn-next").addEventListener("click",()=>X(1)),L.addEventListener("click",()=>{n.playing=!n.playing,n.playing&&n.cursor.stepIdx===k.steps.length-1&&n.cursor.subU>=.99&&(n.cursor={stepIdx:0,subU:0}),B()}),I.addEventListener("input",s=>{let t=Number(s.target.value)/1e3;n.playing=!1;let f=k.steps[n.cursor.stepIdx];if(n.level===1){let p=we(k,t*k.totalDuration);n.cursor={stepIdx:p.stepIdx,subU:p.subU}}else if(n.level===2){let p=k.trips[f.tripIdx],u=p.t0+t*Math.max(.001,p.t1-p.t0),M=we(k,u);n.cursor={stepIdx:te(M.stepIdx,p.stepStart,p.stepEnd),subU:M.subU}}else n.cursor={stepIdx:n.cursor.stepIdx,subU:t};B()});let Z=et(k,n.cursor);c.addEventListener("pointermove",s=>e.setPointer(s.clientX,s.clientY)),c.addEventListener("pointerleave",()=>e.setPointer(null,null)),c.addEventListener("click",s=>{let t=e.hitTest(s.clientX,s.clientY,Z);if(t){if(t.type==="contact")ne(t.tag);else if(t.type==="slot"&&t.card){let f=k.cardTripMap.get(t.card.id);if(f){let p=k.trips[f.loadTripIdx];n.playing=!1,n.cursor={stepIdx:p.stepEnd,subU:.8},B()}}}}),window.addEventListener("keydown",s=>{if(!(s.target&&(s.target.tagName==="INPUT"||s.target.tagName==="TEXTAREA")))if(s.key==="1"||s.key==="2"||s.key==="3")n.level=Number(s.key),B();else if(s.key==="ArrowRight")s.preventDefault(),X(1,s.shiftKey?2:null);else if(s.key==="ArrowLeft")s.preventDefault(),X(-1,s.shiftKey?2:null);else if(s.code==="Space")s.preventDefault(),L.click();else if(s.key==="["||s.key==="]"){let t=te(st.indexOf(n.rate)+(s.key==="]"?1:-1),0,st.length-1);n.rate=st[t],B()}else s.key==="z"||s.key==="Z"?(n.viewMode=at[(at.indexOf(n.viewMode)+1)%at.length],B()):s.key==="f"||s.key==="F"?(n.toggles.vectors=!n.toggles.vectors,B()):s.key==="g"||s.key==="G"?(n.toggles.grid=!n.toggles.grid,B()):s.key==="p"||s.key==="P"?(n.toggles.pitches=!n.toggles.pitches,B()):s.key==="l"||s.key==="L"?(n.toggles.labels=!n.toggles.labels,B()):s.key==="r"||s.key==="R"?G.click():(s.key==="d"||s.key==="D")&&R.click()}),window.addEventListener("resize",()=>e.resize());let U=new URLSearchParams(window.location.search);if(U.has("deck")&&(n.deckMaterialId=U.get("deck")),U.has("size")&&(n.deckModeId=U.get("size")),U.has("speed")&&(n.speedModeId=U.get("speed")),U.has("fault")&&(n.faultModeId=U.get("fault")),U.has("view")&&(n.viewMode=U.get("view")),U.has("level")&&(n.level=te(Number(U.get("level")),1,3)),U.has("pitches")&&(n.toggles.pitches=U.get("pitches")==="1"),(U.has("deck")||U.has("size")||U.has("speed")||U.has("fault"))&&ee(!1),U.has("contact")){let s=U.get("contact"),t=U.has("k")?Number(U.get("k")):null,f=-1;t!==null&&(f=k.steps.findIndex(p=>(p.k===t||p.p===t)&&p.tag===s)),f<0&&(f=k.steps.findIndex(p=>p.tag===s)),f>=0&&(n.cursor={stepIdx:f,subU:U.has("u")?te(Number(U.get("u")),0,1):.55})}else if(U.has("phase")){let s=U.get("phase"),t=k.phaseBounds[s];t&&(n.cursor={stepIdx:t.stepEnd,subU:.95})}B();let Y=performance.now();function le(s){if(n.playing){let p=k.steps[n.cursor.stepIdx],u=n.level===3?.35:1,M=p.t0+n.cursor.subU*p.dur+s*n.rate*u;if(M>=k.totalDuration)n.cursor={stepIdx:k.steps.length-1,subU:1},n.playing=!1,B();else{let a=we(k,M);n.cursor={stepIdx:a.stepIdx,subU:a.subU}}}Z=et(k,n.cursor),e.render(Z,k,n.viewMode,n.toggles,s),me.update(k,Z),v.textContent=Z.phase.label.toUpperCase(),T.textContent=Z.trip.title,o.querySelectorAll(".c-pill").forEach(p=>p.classList.toggle("active",p.dataset.contactTag===Z.step.tag));let t=Z.step,f=Z.trip;if(n.level===1)$.textContent="FULL CYCLE",I.value=String(Math.round(Z.cursor.tSec/k.totalDuration*1e3));else if(n.level===2){$.textContent=`TRIP ${f.tripIdx+1}/${k.trips.length}`;let p=(Z.cursor.tSec-f.t0)/Math.max(.001,f.t1-f.t0);I.value=String(Math.round(te(p,0,1)*1e3))}else $.textContent=`CONTACT ${t.tag}`,I.value=String(Math.round(Z.cursor.subU*1e3));A.textContent=`${Z.cursor.tSec.toFixed(2).padStart(5,"0")}s / ${k.totalDuration.toFixed(2)}s`}function xe(s){requestAnimationFrame(xe);let t=te((s-Y)/1e3,.001,.05);Y=s,le(t)}le(.016),requestAnimationFrame(xe),window.__PHYSICS_TWIN__={setLevel(s){n.level=te(s,1,3),B(),le(.016)},setDeckMaterial(s){n.deckMaterialId=s,ee(!0),le(.016)},setDeckMode(s){n.deckModeId=s,ee(!1),le(.016)},setSpeedMode(s){n.speedModeId=s,ee(!0),le(.016)},setFaultMode(s){n.faultModeId=s,ee(!1),le(.016)},setViewMode(s){n.viewMode=s,B(),le(.016)},jumpToStep(s,t=.5){n.cursor={stepIdx:te(s,0,k.steps.length-1),subU:t},le(.016)},jumpToContact(s){ne(s),le(.016)},getVerificationSummary(){let s=k.targetDeck.map(f=>f.id),t=new Set(k.loadPlan.map(f=>f.slot));return{seed:k.seedHex,N:k.N,uniqueSlots:t.size,totalSteps:k.steps.length,totalTrips:k.trips.length,totalDurationSec:Number(k.totalDuration.toFixed(2)),topDealFirst:s[s.length-1],activeTag:Z.step.tag,activeStatus:Z.activeContact.status}}}}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",St):St();})();
+
+</script>
+</body>
+</html>

@@ -1,10 +1,30 @@
-# Mark 1 — 4-Corner Pallet-Subway Interactive 3D Studio
+# Mark 1 Shuffler — Interactive Visualizations Hub (`https://derekbreden.github.io/shuffler/`)
+
+Self-contained, zero-CDN web visualizations deployed directly to GitHub Pages via [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) from [`web/`](./) (and identically launchable offline via `file://`):
+
+- **Hub Home Page:** [`web/index.html`](./index.html) (`https://derekbreden.github.io/shuffler/`) — extensible gallery landing page pointing to all Mark 1 studies.
+- **01 · 4-Corner Pallet-Subway 3D Studio:** [`web/subway-3d/index.html`](./subway-3d/index.html) (`https://derekbreden.github.io/shuffler/subway-3d/`) — full dining-room table choreography, Live Table interactive mode, 4 seated POVs, instant X-Ray & 9-layer Exploded DFM (`42/42` master gates + `500/500` concurrency fuzz PASS).
+- **02 · Core Shuffler Cross-Sectional Physics Twin:** [`web/shuffler-physics/index.html`](./shuffler-physics/index.html) (`https://derekbreden.github.io/shuffler/shuffler-physics/`) — static `X–Z` engineering cross-section (`286 × 260 mm`), `3.2×` optical contact loupe, 3-level drill-down (`1 · Phase` → `2 · Card Trip` → `3 · Surface Contact` across all 13 physical contact pairs `C1–C9` & `U1–U4`), 3 deck tribology profiles (`Bicycle Linen` / `Worn Pitch` / `Kem Plastic`), double-feed fault injection (`C3` FRR slip-clutch arrest & `C6` `300 kHz` Murata retract recovery), and condensed RP2350 program sequence & execution console (`35/35` cross-section physics gates + `109/109` permutation bijection runs PASS).
+
+---
+
+## 02 · Core Shuffler Cross-Section Physics Twin (`web/shuffler-physics/`)
+
+- **3-Level Drill-Down (`1` / `2` / `3`, `←` / `→`, `Space`, Scrubber):**
+  - `1 · Phase`: `P0` Plan & Calibrate → `P1` Load & Index → `P2` 55° Plow Lead-In → `P3` 360° CCW Unload → `P4` Audit & Stage.
+  - `2 · Card Trip`: Complete endpoint-to-endpoint journey per card (`Input Comb → Drum Slot S[k]` or `Slot Q[p] → Output Stack OUT[p]`).
+  - `3 · Surface Contact`: Individual surface / surface-pair stepping (`C1–C9`, fault recovery `R1–R3`, `U1–U4`) with live free-body force vectors (`[F]`), roller pitch overlap calipers (`[P]`), drafting grid (`[G]`), component callouts (`[L]`), and `Static + 3.2× Loupe` / `Zoom Stage` / `Static Full` view switch (`[Z]`).
+- **Source Modules:** [`src/physics/`](./src/physics/) (`physics-spec.js`, `shuffle-engine.js`, `cross-section-canvas.js`, `inspector-console.js`, `template.html`, `main.js`) verified by [`sims/verify_cross_section_physics.py`](../sims/verify_cross_section_physics.py).
+
+---
+
+## 01 · 4-Corner Pallet-Subway 3D Studio (`web/subway-3d/`)
 
 Self-contained Three.js WebGL interactive studio generated directly from [`specs/four_corner_subway.json`](../specs/four_corner_subway.json) (42/42 master integration gates passing + 500/500 randomized multi-seat fuzz scenarios verified at `0.000 mm` handoff continuity with all 21 mechanical CAD joints physically connected across layers `L0`–`L8`).
 
-## Quick Launch
+### Quick Launch
 
-Open [`index.html`](./index.html) directly in any modern browser (Chrome, Safari, Firefox, Edge) — zero build step, zero external CDNs, zero network requests. All hand-rubbed espresso oak grain, brushed satin bronze, 304L stainless, charcoal merino wool baize, driftwood LVP planks, 4-deck card backs, and studio IBL environment lighting are generated procedurally on HTML5 Canvas at startup.
+Open [`subway-3d/index.html`](./subway-3d/index.html) directly in any modern browser (Chrome, Safari, Firefox, Edge) — zero build step, zero external CDNs, zero network requests. All hand-rubbed espresso oak grain, brushed satin bronze, 304L stainless, charcoal merino wool baize, driftwood LVP planks, 4-deck card backs, and studio IBL environment lighting are generated procedurally on HTML5 Canvas at startup.
 
 ## Live Table Interactive Mode (Default)
 

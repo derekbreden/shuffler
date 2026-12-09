@@ -99,9 +99,29 @@
       position: absolute;
       top: 14px;
       left: 14px;
-      padding: 8px 12px;
+      padding: 7px 12px 8px;
       border-radius: 12px;
-      pointer-events: none;
+      pointer-events: auto;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hub-link {
+      font-size: 9.8px;
+      font-weight: 600;
+      color: var(--amber);
+      text-decoration: none;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 184, 92, 0.12);
+      border: 1px solid rgba(255, 184, 92, 0.34);
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .hub-link:hover {
+      background: rgba(255, 184, 92, 0.24);
+      border-color: rgba(255, 184, 92, 0.65);
     }
     .brand-eyebrow {
       font-size: 10px;
@@ -646,7 +666,10 @@
 
   <div id="hud">
     <div id="brand" class="glass hud-panel">
-      <div class="brand-eyebrow">Mark 1 · Pallet-Subway</div>
+      <div class="brand-row">
+        <a class="hub-link" href="../index.html" title="Back to Visualizations Hub">&larr; Hub</a>
+        <div class="brand-eyebrow">Mark 1 · Pallet-Subway</div>
+      </div>
       <div class="brand-sub">54" Oak · 188.4mm Drum · 14.3 dBA</div>
     </div>
 

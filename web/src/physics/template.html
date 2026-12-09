@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Core Shuffler Blade — Cross-Sectional Card Physics & Programmed Digital Twin</title>
+  <style>
+    :root {
+      --bg-page: #161412;
+      --bg-canvas: #13110f;
+      --bg-elevated: #1c1916;
+      --glass-bg: rgba(18, 16, 14, 0.86);
+      --glass-bg-strong: rgba(24, 21, 18, 0.94);
+      --glass-border: rgba(201, 159, 104, 0.22);
+      --glass-border-subtle: rgba(201, 159, 104, 0.12);
+      --glass-border-hi: rgba(255, 184, 92, 0.62);
+
+      --ink-primary: #f4efe6;
+      --ink-secondary: #b5aa9c;
+      --ink-muted: #867c71;
+
+      --bronze: #c99f68;
+      --amber: #ffb85c;
+      --amber-soft: rgba(255, 184, 92, 0.16);
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --coral: #fb7185;
+
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* 48px Slim Top Header */
+    #topbar {
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      background: var(--glass-bg-strong);
+      border-bottom: 1px solid var(--glass-border);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .tb-left, .tb-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--amber);
+      background: rgba(255, 184, 92, 0.11);
+      border: 1px solid rgba(255, 184, 92, 0.34);
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .back-link:hover {
+      background: rgba(255, 184, 92, 0.22);
+      border-color: var(--glass-border-hi);
+    }
+    .tb-title {
+      font-size: 10.8px;
+      font-weight: 700;
+      letter-spacing: 0.10em;
+      color: var(--bronze);
+      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tb-div {
+      width: 1px;
+      height: 18px;
+      background: var(--glass-border);
+      flex-shrink: 0;
+    }
+    .seg-grp {
+      display: inline-flex;
+      padding: 2px;
+      gap: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--glass-border-subtle);
+    }
+    .seg-b {
+      padding: 3px 7px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 10.2px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 130ms ease;
+    }
+    .seg-b:hover { color: var(--ink-primary); }
+    .seg-b.active {
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .act-btn {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-primary);
+      font-size: 10.2px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 130ms ease;
+    }
+    .act-btn:hover { border-color: var(--glass-border-hi); color: var(--amber); }
+    .act-btn.fault-on {
+      border-color: rgba(251, 113, 133, 0.65);
+      background: rgba(251, 113, 133, 0.16);
+      color: #fda4af;
+    }
+
+    /* Main Workspace Grid (66% Left Stage + Dock | 34% Right Inspector + Console) */
+    #workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 460px;
+      gap: 10px;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    #left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    /* Cross-Section Canvas Stage */
+    #stage-card {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+    #cross-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .stage-overlay-tl {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(18, 16, 14, 0.86);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      font-size: 10.5px;
+      pointer-events: none;
+    }
+    .st-pill-phase {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--amber);
+    }
+    .st-pill-trip {
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+    .st-pill-sep { color: var(--ink-muted); }
+
+    .stage-overlay-tr {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ov-grp {
+      display: inline-flex;
+      padding: 2px;
+      gap: 2px;
+      border-radius: 8px;
+      background: rgba(18, 16, 14, 0.86);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+    }
+    .ov-btn {
+      padding: 3px 7px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 9.8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ov-btn:hover { color: var(--ink-primary); }
+    .ov-btn.active { background: var(--amber-soft); color: var(--amber); }
+
+    /* Bottom 3-Level Drill-Down Stepper Dock */
+    #stepper-dock {
+      flex-shrink: 0;
+      padding: 8px 11px 9px;
+      border-radius: 13px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .dock-row1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .level-switch {
+      display: inline-flex;
+      padding: 2px;
+      gap: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+    }
+    .lvl-btn {
+      padding: 4px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 10.6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 130ms ease;
+    }
+    .lvl-btn:hover { color: var(--ink-primary); }
+    .lvl-btn.active {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    .transport {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tr-btn {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-primary);
+      font-size: 10.6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tr-btn:hover { border-color: var(--glass-border-hi); color: var(--amber); }
+    .tr-btn.play {
+      background: var(--amber-soft);
+      border-color: var(--glass-border-hi);
+      color: var(--amber);
+      min-width: 68px;
+    }
+    .rate-grp { display: inline-flex; gap: 2px; }
+    .rate-btn {
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      cursor: pointer;
+    }
+    .rate-btn.active {
+      background: var(--amber-soft);
+      border-color: var(--glass-border-hi);
+      color: var(--amber);
+    }
+
+    /* Row 2: Clickable 13-Pill Surface-Pair Contact Rail */
+    .contact-rail {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .rail-lbl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      padding-right: 3px;
+      flex-shrink: 0;
+    }
+    .rail-sep { width: 1px; height: 15px; background: var(--glass-border); margin: 0 3px; flex-shrink: 0; }
+    .c-pill {
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(201, 159, 104, 0.18);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 120ms ease;
+    }
+    .c-pill:hover { color: var(--ink-primary); border-color: var(--glass-border-hi); }
+    .c-pill.active {
+      background: rgba(255, 184, 92, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+      box-shadow: 0 0 8px rgba(255, 184, 92, 0.28);
+    }
+    .c-pill.rec {
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fda4af;
+    }
+    .c-pill.rec.active {
+      background: rgba(251, 113, 133, 0.24);
+      border-color: var(--coral);
+      color: #ffe4e6;
+    }
+
+    /* Row 3: Continuous Level-Scoped Scrubber */
+    .scrub-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .scrub-scope {
+      font-family: var(--font-mono);
+      font-size: 9.6px;
+      color: var(--bronze);
+      flex-shrink: 0;
+      min-width: 96px;
+    }
+    #scrubber {
+      flex: 1;
+      accent-color: var(--amber);
+      height: 4px;
+      cursor: pointer;
+    }
+    #time-readout {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+      min-width: 112px;
+      text-align: right;
+    }
+
+    /* Right Engineering & Console Sidebar */
+    #right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      min-width: 0;
+    }
+    .side-card {
+      border-radius: 14px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #inspector-card {
+      flex: 0 0 auto;
+      padding: 10px 12px;
+      gap: 7px;
+    }
+    #console-card {
+      flex: 1 1 0;
+      padding: 10px 12px;
+      gap: 7px;
+      min-height: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .eyebrow {
+      font-size: 9.2px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bronze);
+    }
+    .insp-badge {
+      font-family: var(--font-mono);
+      font-size: 9.2px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .insp-badge.st-pass { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .insp-badge.st-arrest, .insp-badge.st-warn { background: rgba(255, 184, 92, 0.16); color: var(--amber); border: 1px solid rgba(255, 184, 92, 0.45); }
+    .insp-badge.st-fault { background: rgba(251, 113, 133, 0.18); color: var(--coral); border: 1px solid rgba(251, 113, 133, 0.55); }
+
+    .insp-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    #insp-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--amber-soft);
+      border: 1px solid var(--glass-border-hi);
+      color: var(--amber);
+    }
+    #insp-title {
+      font-size: 12.2px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .surf-pair {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+    }
+    .surf-chip {
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border-subtle);
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .surf-vs { color: var(--bronze); font-weight: 700; font-size: 10px; }
+
+    #insp-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .kpi-cell {
+      padding: 4px 7px;
+      border-radius: 7px;
+      background: rgba(14, 12, 10, 0.65);
+      border: 1px solid rgba(201, 159, 104, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .kpi-k { font-size: 8.6px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 700; }
+    .kpi-v.c-cyan { color: var(--cyan); }
+    .kpi-v.c-emerald { color: var(--emerald); }
+    .kpi-v.c-amber { color: var(--amber); }
+    .kpi-v.c-coral { color: var(--coral); }
+    .kpi-v.c-ink { color: var(--ink-primary); }
+
+    #insp-eq {
+      font-family: var(--font-mono);
+      font-size: 9.4px;
+      line-height: 1.35;
+      color: var(--ink-secondary);
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: rgba(14, 12, 10, 0.55);
+      border-left: 2px solid var(--bronze);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .scope-wrap {
+      height: 82px;
+      border-radius: 8px;
+      border: 1px solid rgba(201, 159, 104, 0.18);
+      overflow: hidden;
+      background: #0e0c0a;
+    }
+    #scope-canvas { display: block; width: 100%; height: 100%; }
+
+    /* Console Card: Condensed 54-Card Sequence Matrix + Scrollable Execution Log */
+    .con-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 9.4px;
+      color: var(--ink-secondary);
+    }
+    .match-pill {
+      font-family: var(--font-mono);
+      font-size: 9.2px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .match-pill.run { background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .match-pill.ok { background: rgba(52, 211, 153, 0.16); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.45); }
+    .match-pill.warn { background: rgba(251, 113, 133, 0.18); color: var(--coral); border: 1px solid rgba(251, 113, 133, 0.55); }
+
+    .matrix-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.2px;
+      color: var(--ink-muted);
+    }
+    #seq-matrix {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .seq-chip {
+      padding: 2px 1px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.025);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.05;
+      cursor: pointer;
+      transition: transform 100ms ease, border-color 120ms ease;
+    }
+    .seq-chip:hover { border-color: var(--amber); transform: scale(1.06); z-index: 2; }
+    .sc-card { font-family: var(--font-mono); font-size: 8.8px; font-weight: 700; }
+    .sc-slot { font-family: var(--font-mono); font-size: 7.4px; color: var(--ink-muted); }
+
+    .seq-chip[data-state="QUEUED"] { opacity: 0.48; }
+    .seq-chip[data-state="ACTIVE_LOAD"],
+    .seq-chip[data-state="ACTIVE_UNLOAD"] {
+      opacity: 1;
+      background: rgba(255, 184, 92, 0.24);
+      border-color: var(--amber);
+      box-shadow: 0 0 8px rgba(255, 184, 92, 0.35);
+    }
+    .seq-chip[data-state="IN_DRUM"] {
+      opacity: 0.92;
+      background: rgba(56, 189, 248, 0.11);
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+    .seq-chip[data-state="VERIFIED"] {
+      opacity: 1;
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.42);
+    }
+    .seq-chip[data-state="FAULT_ACTIVE"] {
+      opacity: 1;
+      background: rgba(251, 113, 133, 0.26);
+      border-color: var(--coral);
+    }
+    .seq-chip[data-state="FAULT_RECOVERED"] {
+      opacity: 1;
+      background: rgba(52, 211, 153, 0.12);
+      border-color: var(--amber);
+    }
+
+    #console-log {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      background: #0d0b0a;
+      border: 1px solid rgba(201, 159, 104, 0.16);
+      border-radius: 8px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(201, 159, 104, 0.32) transparent;
+    }
+    #console-log::-webkit-scrollbar { width: 6px; }
+    #console-log::-webkit-scrollbar-track { background: transparent; }
+    #console-log::-webkit-scrollbar-thumb {
+      background: rgba(201, 159, 104, 0.28);
+      border-radius: 999px;
+    }
+    #console-log::-webkit-scrollbar-thumb:hover { background: rgba(255, 184, 92, 0.50); }
+    .log-row {
+      display: grid;
+      grid-template-columns: 44px 66px 38px 1fr;
+      gap: 4px;
+      align-items: baseline;
+      padding: 3px 5px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 9.2px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .log-row:hover { background: rgba(255, 255, 255, 0.04); }
+    .log-row.active {
+      background: rgba(255, 184, 92, 0.14);
+      color: var(--ink-primary);
+      outline: 1px solid rgba(255, 184, 92, 0.38);
+    }
+    .lg-t { color: var(--ink-muted); }
+    .lg-a { color: var(--bronze); }
+    .lg-s { font-weight: 700; color: var(--cyan); }
+    .log-row.sev-ok .lg-s { color: var(--emerald); }
+    .log-row.sev-warn .lg-s { color: var(--amber); }
+    .log-row.sev-fault .lg-s { color: var(--coral); }
+    .log-row.sev-fault .lg-m { color: #fecdd3; }
+    .lg-m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    @media (max-width: 1320px) {
+      #topbar { height: 44px; padding: 0 8px; }
+      #workspace { grid-template-columns: minmax(0, 1fr) 420px; gap: 8px; padding: 8px; }
+      .scope-wrap { height: 68px; }
+      .sc-card { font-size: 8.2px; }
+      .tb-title { font-size: 9.8px; }
+    }
+    @media (max-width: 1080px) {
+      html, body { height: auto; overflow: auto; }
+      #workspace { grid-template-columns: 1fr; overflow: visible; }
+      #stage-card { height: 540px; }
+      #console-card { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="tb-left">
+        <a class="back-link" href="../index.html">&larr; Visualizations</a>
+        <span class="tb-title">Core Shuffler &middot; X&ndash;Z Cross-Section Physics Twin</span>
+      </div>
+      <div class="tb-right">
+        <div class="seg-grp" id="deck-mat-grp" title="Playing Card Material & Tribology">
+          <button class="seg-b active" data-deck-mat="FRESH_LINEN">Linen</button>
+          <button class="seg-b" data-deck-mat="WORN_PITCH">Worn</button>
+          <button class="seg-b" data-deck-mat="KEM_PLASTIC">Kem</button>
+        </div>
+        <div class="seg-grp" id="deck-size-grp" title="Deck Size & Active Drum Slots">
+          <button class="seg-b active" data-deck-size="PITCH_54">54&middot;Pitch</button>
+          <button class="seg-b" data-deck-size="STD_52">52&middot;Std</button>
+          <button class="seg-b" data-deck-size="QUICK_12">12&middot;Study</button>
+        </div>
+        <div class="seg-grp" id="speed-grp" title="Drum Speed & Acoustic Mode">
+          <button class="seg-b active" data-speed="PITCH_45">45 RPM</button>
+          <button class="seg-b" data-speed="NERTS_110">110 RPM</button>
+        </div>
+        <span class="tb-div"></span>
+        <button class="act-btn" id="btn-reseed" title="Generate Fresh Hardware-TRNG Permutation [R]">&#8635; Re-Seed</button>
+        <button class="act-btn" id="btn-fault" title="Cycle Double-Feed Fault Injection [D]">Fault: Nominal</button>
+      </div>
+    </header>
+
+    <main id="workspace">
+      <section id="left-col">
+        <div id="stage-card">
+          <canvas id="cross-canvas"></canvas>
+
+          <div class="stage-overlay-tl">
+            <span class="st-pill-phase" id="hud-phase">P1 · LOAD</span>
+            <span class="st-pill-sep">|</span>
+            <span class="st-pill-trip" id="hud-trip">Card #01 A♠ → Slot S42</span>
+          </div>
+
+          <div class="stage-overlay-tr">
+            <div class="ov-grp" title="Viewport Mode [Z]">
+              <button class="ov-btn active" data-view="static_loupe">Static + 3.2&times; Loupe</button>
+              <button class="ov-btn" data-view="static_full">Static Full</button>
+              <button class="ov-btn" data-view="zoom_stage">Zoom Stage</button>
+            </div>
+            <div class="ov-grp" title="Blueprint Layer Toggles">
+              <button class="ov-btn active" data-tog="vectors" title="Force Vectors [F]">F</button>
+              <button class="ov-btn active" data-tog="grid" title="mm Drafting Grid [G]">G</button>
+              <button class="ov-btn" data-tog="pitches" title="Roller Pitch Overlap [P]">P</button>
+              <button class="ov-btn active" data-tog="labels" title="Part Labels [L]">L</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="stepper-dock">
+          <div class="dock-row1">
+            <div class="level-switch" title="Drill-Down Granularity [1 / 2 / 3]">
+              <button class="lvl-btn" data-level="1">1 &middot; Phase</button>
+              <button class="lvl-btn" data-level="2">2 &middot; Card Trip</button>
+              <button class="lvl-btn active" data-level="3">3 &middot; Surface Contact</button>
+            </div>
+            <div class="transport">
+              <button class="tr-btn" id="btn-reset" title="Jump to Start">&#9198;</button>
+              <button class="tr-btn" id="btn-prev" title="Previous at Selected Level [&larr;]">&#9664; Prev</button>
+              <button class="tr-btn play" id="btn-play" title="Play / Pause [Space]">&#9654; Play</button>
+              <button class="tr-btn" id="btn-next" title="Next at Selected Level [&rarr;]">Next &#9654;</button>
+            </div>
+            <div class="rate-grp" title="Playback Speed [ [ / ] ]">
+              <button class="rate-btn" data-rate="0.25">0.25&times;</button>
+              <button class="rate-btn" data-rate="0.5">0.5&times;</button>
+              <button class="rate-btn active" data-rate="1">1&times;</button>
+              <button class="rate-btn" data-rate="2">2&times;</button>
+              <button class="rate-btn" data-rate="4">4&times;</button>
+            </div>
+          </div>
+
+          <div class="contact-rail" id="contact-rail"></div>
+
+          <div class="scrub-row">
+            <span class="scrub-scope" id="scrub-scope">CONTACT C3</span>
+            <input id="scrubber" type="range" min="0" max="1000" value="500" />
+            <span id="time-readout">00.00s / 48.95s</span>
+          </div>
+        </div>
+      </section>
+
+      <aside id="right-col">
+        <section class="side-card" id="inspector-card">
+          <div class="card-head">
+            <span class="eyebrow">Active Surface-Pair Physics</span>
+            <span class="insp-badge st-pass" id="insp-status">NOMINAL</span>
+          </div>
+          <div class="insp-title-row">
+            <span id="insp-tag">C3</span>
+            <span id="insp-title">Ricoh FRR Singulation Nip</span>
+          </div>
+          <div class="surf-pair">
+            <span class="surf-chip" id="insp-surf-a">R2 Upper Feed</span>
+            <span class="surf-vs">&harr;</span>
+            <span class="surf-chip" id="insp-surf-b">R3 Brake Clutch</span>
+          </div>
+          <div id="insp-kpis"></div>
+          <div id="insp-eq"></div>
+          <div class="scope-wrap">
+            <canvas id="scope-canvas"></canvas>
+          </div>
+        </section>
+
+        <section class="side-card" id="console-card">
+          <div class="card-head">
+            <span class="eyebrow">RP2350 Program &amp; Execution Console</span>
+            <span class="match-pill run" id="con-match">EXECUTING P1</span>
+          </div>
+          <div class="con-meta">
+            <span id="con-seed">SEED 0x4A9F21C8 · 54 CARDS</span>
+            <span id="con-seq-stats">Placed 0/54 · Verified 0/54</span>
+          </div>
+          <div class="matrix-head">
+            <span>Condensed Sequence Plan (click any card to jump)</span>
+            <div class="seg-grp">
+              <button class="seg-b active" data-matrix-sort="target">Target S0–53</button>
+              <button class="seg-b" data-matrix-sort="pick">Pick #1–54</button>
+            </div>
+          </div>
+          <div id="seq-matrix"></div>
+          <div id="console-log"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- BUNDLE_INJECT -->
+</body>
+</html>
