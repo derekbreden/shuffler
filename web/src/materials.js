@@ -5,13 +5,13 @@ export function buildMaterials(tex) {
     map: tex.oak.map,
     roughnessMap: tex.oak.roughnessMap,
     bumpMap: tex.oak.bumpMap,
-    bumpScale: 0.00055,
+    bumpScale: 0.00045,
     color: new THREE.Color('#ffffff'),
     metalness: 0.0,
-    roughness: 0.44,
-    clearcoat: 0.16,
-    clearcoatRoughness: 0.44,
-    envMapIntensity: 0.95,
+    roughness: 0.62,
+    clearcoat: 0.05,
+    clearcoatRoughness: 0.58,
+    envMapIntensity: 0.78,
     transparent: false,
     opacity: 1.0,
     depthWrite: true,
@@ -22,13 +22,13 @@ export function buildMaterials(tex) {
     map: tex.oak.map,
     roughnessMap: tex.oak.roughnessMap,
     bumpMap: tex.oak.bumpMap,
-    bumpScale: 0.0005,
+    bumpScale: 0.00045,
     color: new THREE.Color('#ffffff'),
     metalness: 0.0,
-    roughness: 0.42,
-    clearcoat: 0.16,
-    clearcoatRoughness: 0.44,
-    envMapIntensity: 0.95,
+    roughness: 0.60,
+    clearcoat: 0.05,
+    clearcoatRoughness: 0.58,
+    envMapIntensity: 0.78,
     transparent: false,
     opacity: 1.0,
     depthWrite: true,
@@ -117,6 +117,47 @@ export function buildMaterials(tex) {
     side: THREE.DoubleSide,
   });
 
+  const darkAnodized = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#22272f'),
+    metalness: 0.58,
+    roughness: 0.36,
+    envMapIntensity: 1.15,
+  });
+
+  const nickelMagnet = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#e6ebf2'),
+    metalness: 0.96,
+    roughness: 0.14,
+    envMapIntensity: 1.75,
+  });
+
+  const invisibleHitTarget = new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+    colorWrite: false,
+  });
+
+  const makeAdditiveRingMat = (hex) =>
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(hex),
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+
+  const hoverRing = {};
+  const clickRipple = {};
+  const deckGlowShell = {};
+  for (const id of ['NE', 'NW', 'SW', 'SE']) {
+    hoverRing[id] = makeAdditiveRingMat('#ffc97a');
+    clickRipple[id] = makeAdditiveRingMat('#ffe2ad');
+    deckGlowShell[id] = makeAdditiveRingMat('#ffe8bd');
+  }
+
   const ss304 = new THREE.MeshStandardMaterial({
     map: tex.stainless.map,
     roughnessMap: tex.stainless.roughnessMap,
@@ -186,7 +227,7 @@ export function buildMaterials(tex) {
     metalness: 0.0,
     roughness: 0.34,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.44,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -231,7 +272,7 @@ export function buildMaterials(tex) {
     metalness: 0.0,
     roughness: 0.22,
     transparent: true,
-    opacity: 0.52,
+    opacity: 0.56,
     depthWrite: false,
   });
 
@@ -358,6 +399,14 @@ export function buildMaterials(tex) {
   const eastChairFrame = chairFrame.clone();
   const eastChairCushion = chairCushion.clone();
 
+  // Independent material pairs for all 4 cardinal chairs (enables own-chair auto-ghosting in Seated POV!)
+  const cardinalChairMats = {
+    0: { frame: eastChairFrame, cushion: eastChairCushion },
+    90: { frame: chairFrame.clone(), cushion: chairCushion.clone() },
+    180: { frame: chairFrame.clone(), cushion: chairCushion.clone() },
+    270: { frame: chairFrame.clone(), cushion: chairCushion.clone() },
+  };
+
   const chandelierBronze = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#3b322b'),
     metalness: 0.82,
@@ -395,6 +444,12 @@ export function buildMaterials(tex) {
     steelArmShell,
     steelArmLid,
     cartridgeShroud,
+    darkAnodized,
+    nickelMagnet,
+    invisibleHitTarget,
+    hoverRing,
+    clickRipple,
+    deckGlowShell,
     ss304,
     ss304Cutaway,
     woolBaize,
@@ -429,6 +484,7 @@ export function buildMaterials(tex) {
     chairCushion,
     eastChairFrame,
     eastChairCushion,
+    cardinalChairMats,
     chandelierBronze,
     chandelierBulb,
     slabEdgeLine,

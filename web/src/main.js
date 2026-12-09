@@ -1,17 +1,21 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { SPEC, engToThree, cubicInOut } from './spec.js';
+import { CORNERS, DECK_META, engToThree, cubicInOut, clamp } from './spec.js';
 import { buildProceduralTextures } from './textures.js';
 import { buildMaterials } from './materials.js';
 import { buildSceneGeometry } from './geometry.js';
-import { ANIM_MODES, evaluateAnimation } from './animations.js';
+import { SubwayMachine } from './machine.js';
+import { ANIM_MODES, evaluateShowcaseDemo } from './animations.js';
+import { CAMERA_PRESETS, findCameraPreset, stepSeatCamera, createChairGhostController, presetToThree } from './cameras.js';
+import { createInteractionController } from './interaction.js';
 import { createCalloutOverlay } from './callouts.js';
+
+const LIVE_SPEED_KEYS = ['GAME_0_5X', 'GAME_1X', 'GAME_2X', 'GAME_4X'];
 
 function initStudio() {
   const stageEl = document.getElementById('stage');
   const overlayEl = document.getElementById('callout-layer');
 
-  // --- Renderer (ACES Filmic + PCF Soft Shadows + Crisp High-DPI) ---
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance',
@@ -27,20 +31,18 @@ function initStudio() {
   stageEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#1d1916');
+  scene.background = new THREE.Color('#241f1c');
 
-  // --- Procedural PBR Textures + Custom Studio PMREM Dome ---
   const textures = buildProceduralTextures(renderer);
   scene.environment = textures.envMap;
   const mats = buildMaterials(textures);
   const geo = buildSceneGeometry(scene, mats);
 
-  // --- 4-Point Architectural + Horological Lighting Rig (in Three.js Y-up meters) ---
-  const hemi = new THREE.HemisphereLight('#f5ede2', '#3d332c', 0.62);
+  // --- 4-Point Architectural + Horological Lighting Rig ---
+  const hemi = new THREE.HemisphereLight('#f5ede2', '#3d332c', 0.74);
   scene.add(hemi);
 
-  // 1. Overhead Warm Dining Chandelier Key (SpotLight @ (0, 0, 2120 mm))
-  const keySpot = new THREE.SpotLight('#ffe4c4', 4.6, 8.5, Math.PI * 0.38, 0.72, 1.35);
+  const keySpot = new THREE.SpotLight('#ffe4c4', 3.4, 8.5, Math.PI * 0.42, 0.88, 1.35);
   keySpot.position.set(...engToThree(0, 0, 2150));
   keySpot.target.position.set(...engToThree(0, 0, 720));
   keySpot.castShadow = true;
@@ -51,90 +53,151 @@ function initStudio() {
   keySpot.shadow.camera.far = 5.0;
   scene.add(keySpot, keySpot.target);
 
-  // 2. North Patio Cool Daylight Fill (-450, +2400, 1750)
   const northFill = new THREE.DirectionalLight('#dde9f7', 1.35);
   northFill.position.set(...engToThree(-450, 2400, 1750));
   northFill.target.position.set(...engToThree(0, 0, 480));
   scene.add(northFill, northFill.target);
 
-  // 3. SE Warm Architectural Rim Kick (+2100, -1950, 1300)
   const seRim = new THREE.DirectionalLight('#ffdcb3', 1.25);
   seRim.position.set(...engToThree(2100, -1950, 1300));
   seRim.target.position.set(...engToThree(0, 0, 560));
   scene.add(seRim, seRim.target);
 
-  // 4. Vault Inspection Micro-Light (fades up automatically when pedestal cutaway/open!)
   const vaultLight = new THREE.PointLight('#fff4e3', 0.0, 2.2, 1.4);
   vaultLight.position.set(...engToThree(240, -340, 455));
   scene.add(vaultLight);
 
-  // Secondary subtle low West kick so dark undersides & exploded layers always stay readable
   const westKick = new THREE.DirectionalLight('#cfd9e6', 0.55);
   westKick.position.set(...engToThree(-1900, -1100, 820));
   scene.add(westKick);
 
   // --- Camera & Smooth-Damped OrbitControls ---
-  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 35);
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.05, 35);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.065;
-  controls.maxPolarAngle = Math.PI * 0.495; // never clip beneath LVP floor Z=0!
-  controls.minDistance = 0.30;
-  controls.maxDistance = 6.2;
+  controls.dampingFactor = 0.068;
+  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.minDistance = 0.22; // 220 mm macro zoom straight into 188.4 mm drum fins or corner bronze valley!
+  controls.maxDistance = 5.8;
   controls.enablePan = true;
 
-  // --- State ---
-  const cameras = SPEC.studio_3d.cameras_eng_mm;
+  // --- Real-Time SubwayMachine Digital Twin (500/500 fuzz-verified!) ---
+  const machine = new SubwayMachine(20261209);
+  machine.loadScenario('pitch', { deliveryPolicy: 'MANUAL_RECEIVE', speedProfile: 'GAME_1X' });
+
   const state = {
-    camId: 1,
-    slabOpacity: 1.0,
+    studioMode: 'live', // 'live' (default!) | 'showcase'
+    scenario: 'pitch',
+    livePlaying: true,
+    liveSpeedKey: 'GAME_1X',
+
+    demoId: 'pitch_2deck_swap',
+    demoPlaying: true,
+    demoU: 0.0,
+    demoSpeed: 1.0,
+    cornerRitualFrac: 0.0,
+
+    camId: 'south',
+    slabTarget: 1.0,
+    slabCurrent: 1.0,
     cladding: 'closed',
-    explode: 0.0,
+    preXrayCladding: 'closed',
+    explodeTarget: 0.0,
     explodeCurrent: 0.0,
     roomVisible: true,
     calloutsVisible: false,
-    modeId: 'dining_closed',
-    playing: true,
-    u: 0.0,
-    speed: 1.0,
     hudHidden: false,
+
     tweening: false,
     camGoalPos: new THREE.Vector3(),
     camGoalTgt: new THREE.Vector3(),
-    camGoalFov: 36,
+    camGoalFov: 48,
   };
 
-  // Manual mouse/wheel/touch drag cancels active camera tween cleanly
   controls.addEventListener('start', () => {
     state.tweening = false;
   });
 
   const callouts = createCalloutOverlay(overlayEl);
+  const updateChairGhosting = createChairGhostController();
+  const interaction = createInteractionController({
+    stageEl,
+    camera,
+    geo,
+    getContext: () => ({
+      studioMode: state.studioMode,
+      explodeCurrent: state.explodeCurrent,
+      machine,
+      hudHidden: state.hudHidden,
+    }),
+  });
 
   // --- HUD DOM Wiring ---
-  const camButtons = {};
-  const camListEl = document.getElementById('cam-list');
-  for (const c of cameras) {
+  const seatCompassEl = document.getElementById('seat-compass');
+  const studioCamListEl = document.getElementById('studio-cam-list');
+  const camBtns = {};
+  for (const preset of CAMERA_PRESETS) {
     const btn = document.createElement('button');
-    btn.className = 'cam-btn';
-    btn.dataset.id = c.id;
-    btn.innerHTML = `<span class="kbd">${c.id}</span><span>${c.name}</span>`;
-    btn.addEventListener('click', () => applyCameraPreset(c.id, false));
-    camListEl.appendChild(btn);
-    camButtons[c.id] = btn;
+    if (preset.group === 'seat') {
+      btn.className = 'seat-btn';
+      btn.textContent = preset.short;
+      btn.title = `${preset.name} [${preset.key}]`;
+      seatCompassEl.appendChild(btn);
+    } else {
+      btn.className = 'cam-btn';
+      btn.innerHTML = `<span class="kbd">${preset.key}</span><span>${preset.name}</span>`;
+      studioCamListEl.appendChild(btn);
+    }
+    btn.addEventListener('click', () => applyCameraPreset(preset.id, false));
+    camBtns[preset.id] = btn;
   }
 
-  const modeButtons = {};
+  // Telemetry corner pips (hover/click pulses 3D bronze beacon so Derek can cross-check orientation!)
+  const telCornersEl = document.getElementById('tel-corners');
+  const cornerPipEls = {};
+  for (const cid of CORNERS) {
+    const btn = document.createElement('button');
+    btn.className = 'c-pip';
+    btn.title = `Locate ${cid} corner`;
+    btn.innerHTML = `<span class="pip-dot"></span><span>${cid}</span>`;
+    btn.addEventListener('click', () => interaction.pulseCornerBeacon(cid));
+    telCornersEl.appendChild(btn);
+    cornerPipEls[cid] = btn.querySelector('.pip-dot');
+  }
+
   const modeTabsEl = document.getElementById('mode-tabs');
+  const demoBtns = {};
   for (const m of ANIM_MODES) {
     const btn = document.createElement('button');
     btn.className = 'mode-btn';
-    btn.dataset.id = m.id;
     btn.textContent = m.label;
-    btn.addEventListener('click', () => selectAnimMode(m.id, false));
+    btn.addEventListener('click', () => selectDemo(m.id, false));
     modeTabsEl.appendChild(btn);
-    modeButtons[m.id] = btn;
+    demoBtns[m.id] = btn;
   }
+
+  const telemetryBar = document.getElementById('telemetry-bar');
+  const narrationEl = document.getElementById('narration');
+  const narrDot = document.getElementById('narr-dot');
+  const narrText = document.getElementById('narr-text');
+  const telDrumEl = document.getElementById('tel-drum');
+  const drumBarEl = document.getElementById('drum-bar');
+  const telOutEl = document.getElementById('tel-out');
+  const telParkEl = document.getElementById('tel-park');
+  const telQueueEl = document.getElementById('tel-queue');
+
+  const studioModeBtns = document.querySelectorAll('[data-studio-mode]');
+  const liveControlsEl = document.getElementById('live-controls');
+  const showcaseControlsEl = document.getElementById('showcase-controls');
+  const dockMetaEl = document.getElementById('dock-meta');
+  const scenBtns = document.querySelectorAll('[data-scenario]');
+  const resetLiveBtn = document.getElementById('btn-reset-live');
+  const livePlayBtn = document.getElementById('live-play-btn');
+  const liveSpeedBtns = document.querySelectorAll('[data-live-speed]');
+  const demoPlayBtn = document.getElementById('demo-play-btn');
+  const scrubber = document.getElementById('scrubber');
+  const tickLayer = document.getElementById('scrubber-ticks');
+  const demoSpeedBtns = document.querySelectorAll('[data-demo-speed]');
 
   const slabSlider = document.getElementById('slab-slider');
   const slabValEl = document.getElementById('slab-val');
@@ -144,46 +207,44 @@ function initStudio() {
   const explodeValEl = document.getElementById('explode-val');
   const roomToggle = document.getElementById('toggle-room');
   const dimsToggle = document.getElementById('toggle-dims');
-  const playBtn = document.getElementById('play-btn');
-  const scrubber = document.getElementById('scrubber');
-  const tickLayer = document.getElementById('scrubber-ticks');
-  const timeReadout = document.getElementById('time-readout');
-  const speedBtns = document.querySelectorAll('[data-speed]');
-  const narrText = document.getElementById('narr-text');
-  const narrDot = document.getElementById('narr-dot');
   const hudToggleBtn = document.getElementById('hud-toggle');
   const hudRoot = document.getElementById('hud');
 
   function syncHud() {
-    for (const c of cameras) {
-      camButtons[c.id].classList.toggle('active', state.camId === c.id);
+    for (const p of CAMERA_PRESETS) {
+      camBtns[p.id].classList.toggle('active', state.camId === p.id);
     }
-    for (const m of ANIM_MODES) {
-      modeButtons[m.id].classList.toggle('active', state.modeId === m.id);
-    }
-    const pct = Math.round(state.slabOpacity * 100);
+    const isLive = state.studioMode === 'live';
+    studioModeBtns.forEach((b) => b.classList.toggle('active', b.dataset.studioMode === state.studioMode));
+    liveControlsEl.style.display = isLive ? 'flex' : 'none';
+    showcaseControlsEl.style.display = isLive ? 'none' : 'flex';
+    telemetryBar.style.display = isLive ? 'flex' : 'none';
+    narrationEl.style.display = isLive ? 'none' : 'flex';
+
+    scenBtns.forEach((b) => b.classList.toggle('active', b.dataset.scenario === state.scenario));
+    livePlayBtn.innerHTML = state.livePlaying ? '&#10074;&#10074;' : '&#9654;';
+    liveSpeedBtns.forEach((b) => b.classList.toggle('active', b.dataset.liveSpeed === state.liveSpeedKey));
+
+    for (const m of ANIM_MODES) demoBtns[m.id].classList.toggle('active', state.demoId === m.id);
+    demoPlayBtn.innerHTML = state.demoPlaying ? '&#10074;&#10074;' : '&#9654;';
+    demoSpeedBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.demoSpeed) === state.demoSpeed));
+
+    const pct = Math.round(state.slabTarget * 100);
     slabSlider.value = String(pct);
     slabValEl.textContent = `${pct}%`;
-    slabSegs.forEach((b) => {
-      const p = Number(b.dataset.slabPreset);
-      b.classList.toggle('active', Math.abs(pct - p) <= 4);
-    });
-    cladSegs.forEach((b) => {
-      const m = b.dataset.clad;
-      b.classList.toggle('active', state.cladding === m || (state.cladding === 'open' && m === 'cutaway'));
-    });
-    const expPct = Math.round(state.explode * 100);
+    slabSegs.forEach((b) => b.classList.toggle('active', Math.abs(pct - Number(b.dataset.slabPreset)) <= 4));
+    cladSegs.forEach((b) => b.classList.toggle('active', state.cladding === b.dataset.clad));
+
+    const expPct = Math.round(state.explodeTarget * 100);
     explodeSlider.value = String(expPct);
     explodeValEl.textContent = `${expPct}%`;
     roomToggle.classList.toggle('active', state.roomVisible);
     dimsToggle.classList.toggle('active', state.calloutsVisible);
-    playBtn.innerHTML = state.playing ? '&#10074;&#10074;' : '&#9654;';
-    speedBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.speed) === state.speed));
     hudRoot.classList.toggle('hidden-hud', state.hudHidden);
   }
 
   function renderTicks() {
-    const mode = ANIM_MODES.find((m) => m.id === state.modeId);
+    const mode = ANIM_MODES.find((m) => m.id === state.demoId);
     tickLayer.innerHTML = '';
     if (!mode) return;
     for (const tk of mode.ticks) {
@@ -194,9 +255,12 @@ function initStudio() {
     }
   }
 
-  function setSlab(op) {
-    state.slabOpacity = Math.max(0, Math.min(1, op));
-    geo.setSlabOpacity(state.slabOpacity);
+  function setSlab(op, immediate = false) {
+    state.slabTarget = clamp(op, 0, 1);
+    if (immediate) {
+      state.slabCurrent = state.slabTarget;
+      geo.setSlabOpacity(state.slabCurrent);
+    }
     syncHud();
   }
 
@@ -206,10 +270,10 @@ function initStudio() {
     syncHud();
   }
 
-  function setExplodeTarget(val, immediate = false) {
-    state.explode = Math.max(0, Math.min(1, val));
+  function setExplode(val, immediate = false) {
+    state.explodeTarget = clamp(val, 0, 1);
     if (immediate) {
-      state.explodeCurrent = state.explode;
+      state.explodeCurrent = state.explodeTarget;
       geo.setExplode(cubicInOut(state.explodeCurrent));
     }
     syncHud();
@@ -228,91 +292,144 @@ function initStudio() {
     syncHud();
   }
 
-  function applyCameraPreset(id, immediate = false) {
-    const preset = cameras.find((c) => c.id === id);
-    if (!preset) return;
-    state.camId = id;
-    const pos = engToThree(...preset.pos);
-    const tgt = engToThree(...preset.target);
+  function toggleSmartXRay() {
+    if (state.slabTarget > 0.50) {
+      state.preXrayCladding = state.cladding;
+      setSlab(0.22);
+      if (state.cladding === 'closed') setCladding('cutaway');
+    } else {
+      setSlab(1.0);
+      setCladding(state.preXrayCladding || 'closed');
+    }
+  }
+
+  function cycleVaultCutaway() {
+    const order = ['closed', 'cutaway', 'open'];
+    const next = order[(order.indexOf(state.cladding) + 1) % order.length];
+    setCladding(next);
+  }
+
+  // Zero-Interruption Camera Switching: NEVER pauses or resets SubwayMachine!
+  function applyCameraPreset(idOrNum, immediate = false) {
+    const preset = findCameraPreset(idOrNum);
+    state.camId = preset.id;
+    const t = presetToThree(preset);
 
     if (immediate) {
-      camera.position.set(...pos);
-      controls.target.set(...tgt);
-      camera.fov = preset.fov;
+      camera.position.set(...t.pos);
+      controls.target.set(...t.target);
+      camera.fov = t.fov;
       camera.updateProjectionMatrix();
       controls.update();
       state.tweening = false;
     } else {
-      state.camGoalPos.set(...pos);
-      state.camGoalTgt.set(...tgt);
-      state.camGoalFov = preset.fov;
+      state.camGoalPos.set(...t.pos);
+      state.camGoalTgt.set(...t.target);
+      state.camGoalFov = t.fov;
       state.tweening = true;
     }
 
-    setSlab(preset.slab_opacity);
-    setCladding(preset.cladding);
-    setExplodeTarget(preset.explode, immediate);
-    setRoom(preset.room);
-    callouts.rebuild(id);
-    if (id === 5) setCallouts(true);
+    if (preset.preserveLayers) {
+      if (state.explodeTarget > 0.05) setExplode(0.0, immediate);
+      if (preset.defaultRoom && !state.roomVisible) setRoom(true);
+    } else {
+      if (preset.slab !== undefined) setSlab(preset.slab, immediate);
+      if (preset.cladding !== undefined) setCladding(preset.cladding);
+      if (preset.explode !== undefined) setExplode(preset.explode, immediate);
+      if (preset.room !== undefined) setRoom(preset.room);
+    }
+    callouts.rebuild(preset.id);
     syncHud();
   }
 
-  function selectAnimMode(modeId, keepCamera = false) {
-    state.modeId = modeId;
-    state.u = 0.0;
-    state.playing = true;
+  function setStudioMode(mode) {
+    state.studioMode = mode === 'showcase' ? 'showcase' : 'live';
+    if (state.studioMode === 'live') {
+      geo.setCoreExtraction(0, 0, true);
+      geo.setEastDoorPose(0, 0, 0, false);
+      geo.setCladdingMode(state.cladding);
+    } else {
+      renderTicks();
+    }
+    syncHud();
+  }
+
+  function loadLiveScenario(scen) {
+    state.scenario = scen;
+    machine.loadScenario(scen, { deliveryPolicy: 'MANUAL_RECEIVE', speedProfile: state.liveSpeedKey });
+    state.livePlaying = true;
+    syncHud();
+  }
+
+  function selectDemo(demoId, keepCamera = false) {
+    state.studioMode = 'showcase';
+    state.demoId = demoId;
+    state.demoU = 0.0;
+    state.demoPlaying = true;
     renderTicks();
 
     if (!keepCamera) {
-      if (modeId === 'dining_closed') {
-        if (state.camId !== 1 && state.camId !== 2) applyCameraPreset(1, false);
-      } else if (modeId === 'pitch_2deck_swap' || modeId === 'nerts_4deck_queue') {
-        if (state.slabOpacity > 0.7) setSlab(0.24);
-        if (state.cladding === 'closed') setCladding('cutaway');
-        if (state.explode > 0.05) setExplodeTarget(0.0);
-        if (state.camId === 4 || state.camId === 6) applyCameraPreset(3, false);
-      } else if (modeId === 'deep_54slot_shuffle') {
-        applyCameraPreset(4, false);
-      } else if (modeId === 'service_pull_5sec') {
-        // Pull camera slightly wider South-Southeast so full +375 mm slide extraction & 54-slot drum stay 100% framed!
-        state.camId = 4;
-        state.camGoalPos.set(...engToThree(740, -1260, 560));
-        state.camGoalTgt.set(...engToThree(215, 0, 440));
+      if (demoId === 'dining_closed') {
+        applyCameraPreset('hero', false);
+        setSlab(1.0);
+        setCladding('closed');
+      } else if (demoId === 'pitch_2deck_swap' || demoId === 'nerts_4deck_queue') {
+        applyCameraPreset('xray', false);
+      } else if (demoId === 'deep_54slot_shuffle') {
+        applyCameraPreset('vault', false);
+      } else if (demoId === 'service_pull_5sec') {
+        state.camId = 'vault';
+        state.camGoalPos.set(...engToThree(820, -1380, 560));
+        state.camGoalTgt.set(...engToThree(235, 35, 435));
         state.camGoalFov = 36;
         state.tweening = true;
-        setSlab(0.45);
+        setSlab(0.40);
         setCladding('open');
-        setExplodeTarget(0.0);
-        setRoom(true);
-        callouts.rebuild(4);
+        setExplode(0.0);
+        setRoom(false);
+        callouts.rebuild('vault');
       }
     }
     syncHud();
   }
 
   // Wire HUD listeners
-  slabSlider.addEventListener('input', (e) => setSlab(Number(e.target.value) / 100));
-  slabSegs.forEach((b) => b.addEventListener('click', () => setSlab(Number(b.dataset.slabPreset) / 100)));
-  cladSegs.forEach((b) => b.addEventListener('click', () => setCladding(b.dataset.clad)));
-  explodeSlider.addEventListener('input', (e) => setExplodeTarget(Number(e.target.value) / 100));
-  roomToggle.addEventListener('click', () => setRoom(!state.roomVisible));
-  dimsToggle.addEventListener('click', () => setCallouts(!state.calloutsVisible));
-  playBtn.addEventListener('click', () => {
-    state.playing = !state.playing;
+  studioModeBtns.forEach((b) => b.addEventListener('click', () => setStudioMode(b.dataset.studioMode)));
+  scenBtns.forEach((b) => b.addEventListener('click', () => loadLiveScenario(b.dataset.scenario)));
+  resetLiveBtn.addEventListener('click', () => loadLiveScenario(state.scenario));
+  livePlayBtn.addEventListener('click', () => {
+    state.livePlaying = !state.livePlaying;
     syncHud();
   });
-  scrubber.addEventListener('input', (e) => {
-    state.u = Number(e.target.value) / 1000;
-    state.playing = false;
-    syncHud();
-  });
-  speedBtns.forEach((b) =>
+  liveSpeedBtns.forEach((b) =>
     b.addEventListener('click', () => {
-      state.speed = Number(b.dataset.speed);
+      state.liveSpeedKey = b.dataset.liveSpeed;
+      machine.setSpeedProfile(state.liveSpeedKey);
       syncHud();
     })
   );
+  demoPlayBtn.addEventListener('click', () => {
+    state.demoPlaying = !state.demoPlaying;
+    syncHud();
+  });
+  scrubber.addEventListener('input', (e) => {
+    state.demoU = Number(e.target.value) / 1000;
+    state.demoPlaying = false;
+    syncHud();
+  });
+  demoSpeedBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      state.demoSpeed = Number(b.dataset.demoSpeed);
+      syncHud();
+    })
+  );
+
+  slabSlider.addEventListener('input', (e) => setSlab(Number(e.target.value) / 100));
+  slabSegs.forEach((b) => b.addEventListener('click', () => setSlab(Number(b.dataset.slabPreset) / 100)));
+  cladSegs.forEach((b) => b.addEventListener('click', () => setCladding(b.dataset.clad)));
+  explodeSlider.addEventListener('input', (e) => setExplode(Number(e.target.value) / 100));
+  roomToggle.addEventListener('click', () => setRoom(!state.roomVisible));
+  dimsToggle.addEventListener('click', () => setCallouts(!state.calloutsVisible));
   hudToggleBtn.addEventListener('click', () => {
     state.hudHidden = !state.hudHidden;
     syncHud();
@@ -320,21 +437,44 @@ function initStudio() {
 
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (e.key >= '1' && e.key <= '6') applyCameraPreset(Number(e.key), false);
-    else if (e.code === 'Space') {
+    if (e.key >= '1' && e.key <= '9') {
+      applyCameraPreset(Number(e.key), false);
+    } else if (e.key === '[') {
+      applyCameraPreset(stepSeatCamera(state.camId, -1), false);
+    } else if (e.key === ']') {
+      applyCameraPreset(stepSeatCamera(state.camId, 1), false);
+    } else if (e.code === 'Space') {
       e.preventDefault();
-      state.playing = !state.playing;
+      if (state.studioMode === 'live') state.livePlaying = !state.livePlaying;
+      else state.demoPlaying = !state.demoPlaying;
       syncHud();
     } else if (e.key === 'x' || e.key === 'X') {
-      setSlab(state.slabOpacity > 0.5 ? 0.22 : 1.0);
+      if (e.shiftKey) setSlab(state.slabTarget > 0.1 ? 0.0 : 1.0);
+      else toggleSmartXRay();
+    } else if (e.key === 'v' || e.key === 'V') {
+      cycleVaultCutaway();
     } else if (e.key === 'e' || e.key === 'E') {
-      setExplodeTarget(state.explode > 0.5 ? 0.0 : 1.0);
+      setExplode(state.explodeTarget > 0.5 ? 0.0 : 1.0);
     } else if (e.key === 'r' || e.key === 'R') {
       setRoom(!state.roomVisible);
     } else if (e.key === 'd' || e.key === 'D') {
       setCallouts(!state.calloutsVisible);
     } else if (e.key === 'h' || e.key === 'H') {
       state.hudHidden = !state.hudHidden;
+      syncHud();
+    } else if (e.key === 'm' || e.key === 'M') {
+      setStudioMode(state.studioMode === 'live' ? 'showcase' : 'live');
+    } else if (e.key === '-' || e.key === '=') {
+      const dir = e.key === '=' ? 1 : -1;
+      if (state.studioMode === 'live') {
+        const idx = clamp(LIVE_SPEED_KEYS.indexOf(state.liveSpeedKey) + dir, 0, LIVE_SPEED_KEYS.length - 1);
+        state.liveSpeedKey = LIVE_SPEED_KEYS[idx];
+        machine.setSpeedProfile(state.liveSpeedKey);
+      } else {
+        const arr = [0.5, 1, 2, 4];
+        const idx = clamp(arr.indexOf(state.demoSpeed) + dir, 0, arr.length - 1);
+        state.demoSpeed = arr[idx];
+      }
       syncHud();
     }
   });
@@ -345,22 +485,89 @@ function initStudio() {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // Initial state: Camera 1 Hero Dining (with optional URL deep-link params!)
-  applyCameraPreset(1, true);
+  function updateTelemetryBar(snap) {
+    for (const cid of CORNERS) {
+      const c = snap.corners[cid];
+      const dot = cornerPipEls[cid];
+      dot.className = 'pip-dot';
+      dot.style.background = 'transparent';
+      dot.style.borderColor = 'rgba(201, 159, 104, 0.55)';
+      if (c.uiState === 'OFFERED_DECK' && c.deckId) {
+        const hex = DECK_META[c.deckId].uiHex;
+        dot.style.background = hex;
+        dot.style.borderColor = hex;
+      } else if (c.uiState === 'QUEUED_RECEIVE') {
+        dot.classList.add('queued');
+      } else if (c.uiState === 'BUSY') {
+        dot.classList.add('busy');
+      }
+    }
+
+    const v = snap.vault;
+    telDrumEl.textContent = `Drum ${v.cardsLoaded}/${v.totalCards}`;
+    telDrumEl.classList.toggle('hi', v.drumState !== 'IDLE');
+    drumBarEl.style.width = v.drumState !== 'IDLE' ? `${Math.round(v.progress * 100)}%` : '0%';
+
+    if (v.outputDeckId) {
+      const m = DECK_META[v.outputDeckId];
+      telOutEl.innerHTML = `Out <span style="color:${m.uiHex}">●</span> ${m.short}`;
+    } else {
+      telOutEl.textContent = 'Out —';
+    }
+
+    if (snap.parkPocket.deckId) {
+      const m = DECK_META[snap.parkPocket.deckId];
+      telParkEl.innerHTML = `90° <span style="color:${m.uiHex}">●</span> ${m.short}`;
+    } else if (snap.parkPocket.hasPallet) {
+      telParkEl.textContent = '90° Empty Pal';
+    } else {
+      telParkEl.textContent = '90° —';
+    }
+
+    const nS = snap.queues.send.length;
+    const nR = snap.queues.receive.length;
+    if (nS > 0 || nR > 0) {
+      telQueueEl.textContent = `${nS > 0 ? `Send ${nS}` : ''}${nS > 0 && nR > 0 ? ' · ' : ''}${nR > 0 ? `Call ${nR}` : ''}`;
+      telQueueEl.classList.add('hi');
+    } else if (snap.activeMotion) {
+      telQueueEl.textContent = snap.bridgeLabel !== 'Ready' ? snap.bridgeLabel.slice(0, 18) : 'Shuffling';
+      telQueueEl.classList.add('hi');
+    } else {
+      telQueueEl.textContent = 'Ready';
+      telQueueEl.classList.remove('hi');
+    }
+
+    const preset = findCameraPreset(state.camId);
+    const dbaText = snap.acousticDba > 0 ? `${snap.acousticDba.toFixed(1)} dBA` : 'Silent';
+    dockMetaEl.textContent = `${preset.name} · ${dbaText}`;
+  }
+
+  // --- Boot Default: Live Table + Pitch (2 Decks) + South Seat POV ---
+  applyCameraPreset('south', true);
+  setSlab(1.0, true);
+  setCladding('closed');
+  setRoom(true);
   renderTicks();
 
+  // Optional URL deep-link params (for QA & direct links!)
   const qs = new URLSearchParams(window.location.search);
-  if (qs.has('cam')) applyCameraPreset(Number(qs.get('cam')), true);
+  if (qs.has('studioMode')) setStudioMode(qs.get('studioMode'));
+  if (qs.has('scenario')) loadLiveScenario(qs.get('scenario'));
   if (qs.has('mode')) {
-    const m = qs.get('mode');
-    state.modeId = m;
+    setStudioMode('showcase');
+    state.demoId = qs.get('mode');
     renderTicks();
   }
-  if (qs.has('u')) state.u = Math.max(0, Math.min(1, Number(qs.get('u'))));
-  if (qs.has('play')) state.playing = qs.get('play') !== '0';
-  if (qs.has('slab')) setSlab(Number(qs.get('slab')));
+  if (qs.has('u')) state.demoU = clamp(Number(qs.get('u')), 0, 1);
+  if (qs.has('play')) {
+    const p = qs.get('play') !== '0';
+    state.livePlaying = p;
+    state.demoPlaying = p;
+  }
+  if (qs.has('cam')) applyCameraPreset(qs.get('cam'), true);
+  if (qs.has('slab')) setSlab(Number(qs.get('slab')), true);
   if (qs.has('clad')) setCladding(qs.get('clad'));
-  if (qs.has('explode')) setExplodeTarget(Number(qs.get('explode')), true);
+  if (qs.has('explode')) setExplode(Number(qs.get('explode')), true);
   if (qs.has('room')) setRoom(qs.get('room') !== '0');
   if (qs.has('dims')) setCallouts(qs.get('dims') === '1');
   if (qs.has('hud')) state.hudHidden = qs.get('hud') === '0';
@@ -376,12 +583,11 @@ function initStudio() {
   }
   syncHud();
 
-  // --- Deterministic Frame Render Function ---
   let lastNarr = '';
   function stepFrame(dt) {
     // 1. Camera smooth damping tween
     if (state.tweening) {
-      const k = 1 - Math.exp(-6.8 * dt);
+      const k = 1 - Math.exp(-7.2 * dt);
       camera.position.lerp(state.camGoalPos, k);
       controls.target.lerp(state.camGoalTgt, k);
       camera.fov += (state.camGoalFov - camera.fov) * k;
@@ -396,47 +602,68 @@ function initStudio() {
     }
     controls.update();
 
-    // 2. Smooth Explode easing
-    if (Math.abs(state.explodeCurrent - state.explode) > 0.0005) {
-      const k = 1 - Math.exp(-8.0 * dt);
-      state.explodeCurrent += (state.explode - state.explodeCurrent) * k;
+    // 2. Smooth Slab Opacity & Explode Damping (zero sudden visual snaps!)
+    if (Math.abs(state.slabCurrent - state.slabTarget) > 0.001) {
+      state.slabCurrent += (state.slabTarget - state.slabCurrent) * (1 - Math.exp(-12.0 * dt));
+      if (Math.abs(state.slabCurrent - state.slabTarget) <= 0.002) state.slabCurrent = state.slabTarget;
+      geo.setSlabOpacity(state.slabCurrent);
+    }
+    if (Math.abs(state.explodeCurrent - state.explodeTarget) > 0.0005) {
+      state.explodeCurrent += (state.explodeTarget - state.explodeCurrent) * (1 - Math.exp(-8.5 * dt));
+      if (Math.abs(state.explodeCurrent - state.explodeTarget) <= 0.001) state.explodeCurrent = state.explodeTarget;
       geo.setExplode(cubicInOut(state.explodeCurrent));
     }
 
-    // 3. Advance Animation Clock
-    const modeSpec = ANIM_MODES.find((m) => m.id === state.modeId) || ANIM_MODES[0];
-    if (state.playing) {
-      state.u = (state.u + (dt * state.speed) / modeSpec.duration) % 1.0;
+    // 3. Step Live SubwayMachine OR Zero-Jump Showcase Demo
+    let eastChairPull = state.camId === 'vault' || state.cladding === 'open' ? 1.0 : 0.0;
+    let liveSnap = null;
+
+    if (state.studioMode === 'live') {
+      if (state.livePlaying && state.explodeCurrent < 0.05) {
+        machine.step(dt);
+      }
+      machine.applyToGeometry(geo);
+      liveSnap = machine.getSnapshot();
+      interaction.updateVisuals(dt, liveSnap);
+      updateTelemetryBar(liveSnap);
+    } else {
+      const modeSpec = ANIM_MODES.find((m) => m.id === state.demoId) || ANIM_MODES[0];
+      if (state.demoPlaying) {
+        state.demoU = (state.demoU + (dt * state.demoSpeed) / modeSpec.duration) % 1.0;
+      }
+      const targetRitual = state.demoId === 'dining_closed' && state.camId === 'corner' ? 1.0 : 0.0;
+      state.cornerRitualFrac += (targetRitual - state.cornerRitualFrac) * (1 - Math.exp(-5.0 * dt));
+      if (Math.abs(state.cornerRitualFrac - targetRitual) < 0.002) state.cornerRitualFrac = targetRitual;
+
+      const res = evaluateShowcaseDemo(geo, state.demoId, state.demoU, { cornerRitualFrac: state.cornerRitualFrac });
+      eastChairPull = Math.max(eastChairPull, res.chairPull || 0.0);
+      interaction.updateVisuals(dt, null);
+
+      scrubber.value = String(Math.round(state.demoU * 1000));
+      const curS = (state.demoU * modeSpec.duration).toFixed(1).padStart(4, '0');
+      const totS = modeSpec.duration.toFixed(1).padStart(4, '0');
+      dockMetaEl.textContent = `${curS}s / ${totS}s`;
+      if (res.narration !== lastNarr) {
+        lastNarr = res.narration;
+        narrText.textContent = res.narration;
+      }
+      narrDot.classList.toggle('lit', res.activeDot);
     }
 
-    const res = evaluateAnimation(geo, state.modeId, state.u, {
-      cornerRitualPreview: state.camId === 2,
-      forceEastChairPull: state.camId === 4 || state.cladding === 'open',
-    });
+    // 4. Own-Chair Smart Auto-Ghosting + East Vault Pull
+    updateChairGhosting(geo, camera, state.camId, eastChairPull, dt);
 
-    // 4. Auto-illuminate Vault Micro-Light when pedestal cutaway/open or exploded
-    const targetVaultLight = state.cladding !== 'closed' || state.explodeCurrent > 0.15 ? 2.4 : 0.0;
+    // 5. Auto-illuminate Vault Micro-Light when pedestal cutaway/open or exploded
+    const targetVaultLight = state.cladding !== 'closed' || state.explodeCurrent > 0.15 ? 2.5 : 0.0;
     vaultLight.intensity += (targetVaultLight - vaultLight.intensity) * (1 - Math.exp(-8 * dt));
 
-    // 5. Auto-hide dining chandelier when camera elevation > 28° or X-Ray/Explode
+    // 6. Auto-hide dining chandelier at high elevation or X-Ray/Explode
     const camElev = Math.atan2(
       camera.position.y - controls.target.y,
       Math.hypot(camera.position.x - controls.target.x, camera.position.z - controls.target.z)
     );
-    geo.chandelierGroup.visible = state.roomVisible && camElev < 0.48 && state.slabOpacity > 0.7 && state.explodeCurrent < 0.1;
+    geo.chandelierGroup.visible = state.roomVisible && camElev < 0.48 && state.slabCurrent > 0.7 && state.explodeCurrent < 0.1;
 
-    // 6. Update HUD scrubber, readout & phase narration
-    scrubber.value = String(Math.round(state.u * 1000));
-    const curS = (state.u * modeSpec.duration).toFixed(1).padStart(4, '0');
-    const totS = modeSpec.duration.toFixed(1).padStart(4, '0');
-    timeReadout.textContent = `${curS}s / ${totS}s`;
-    if (res.narration !== lastNarr) {
-      lastNarr = res.narration;
-      narrText.textContent = res.narration;
-    }
-    narrDot.classList.toggle('lit', res.activeDot);
-
-    // 7. Render WebGL + update 3D-projected Callouts
     renderer.render(scene, camera);
     callouts.update(camera, window.innerWidth, window.innerHeight, cubicInOut(state.explodeCurrent));
   }
@@ -444,16 +671,79 @@ function initStudio() {
   let prevMs = performance.now();
   function animate(nowMs) {
     requestAnimationFrame(animate);
-    const dt = Math.min(0.05, Math.max(0.001, (nowMs - prevMs) / 1000));
+    const dt = clamp((nowMs - prevMs) / 1000, 0.001, 0.05);
     prevMs = nowMs;
     stepFrame(dt);
   }
+
+  // Optional deterministic QA scenario triggers via URL query (?qa=...)
+  const qa = qs.get('qa');
+  if (qa) {
+    state.livePlaying = false;
+    state.demoPlaying = false;
+    if (qa === 'hover_se') {
+      interaction.setForcedHover('SE');
+      for (let i = 0; i < 20; i++) stepFrame(0.016);
+    } else if (qa === 'hover_ne') {
+      interaction.setForcedHover('NE');
+      for (let i = 0; i < 20; i++) stepFrame(0.016);
+    } else if (qa === 'pitch_mid_swap') {
+      machine.setSpeedProfile('GAME_2X');
+      interaction.clickCorner('SE');
+      interaction.clickCorner('NE');
+      state.livePlaying = true;
+      for (let i = 0; i < 165; i++) stepFrame(0.016);
+      state.livePlaying = false;
+      stepFrame(0.016);
+    } else if (qa === 'vault_mid_peel') {
+      machine.setSpeedProfile('GAME_1X');
+      interaction.clickCorner('SE');
+      interaction.clickCorner('NE');
+      state.livePlaying = true;
+      for (let i = 0; i < 2000; i++) {
+        stepFrame(0.016);
+        const snap = machine.getSnapshot();
+        if (snap.vault.drumState === 'LOADING' && snap.vault.cardsLoaded >= 28) break;
+      }
+      state.livePlaying = false;
+      stepFrame(0.016);
+    } else if (qa === 'nerts_chaos') {
+      loadLiveScenario('nerts');
+      machine.setSpeedProfile('GAME_4X');
+      interaction.clickCorner('NW');
+      state.livePlaying = true;
+      for (let i = 0; i < 15; i++) stepFrame(0.016);
+      interaction.clickCorner('SE');
+      for (let i = 0; i < 15; i++) stepFrame(0.016);
+      interaction.clickCorner('NE');
+      for (let i = 0; i < 15; i++) stepFrame(0.016);
+      interaction.clickCorner('SW');
+      for (let i = 0; i < 230; i++) stepFrame(0.016);
+      state.livePlaying = false;
+      stepFrame(0.016);
+    }
+  }
   requestAnimationFrame(animate);
 
-  // Clean deterministic automation API for visual QA screenshot verification
+  // Deterministic QA & Automation API
   window.__STUDIO_API__ = {
+    setStudioMode(m) {
+      setStudioMode(m);
+      stepFrame(0.016);
+    },
+    loadScenario(s, speedKey = null) {
+      if (speedKey) {
+        state.liveSpeedKey = speedKey;
+        machine.setSpeedProfile(speedKey);
+      }
+      loadLiveScenario(s);
+      stepFrame(0.016);
+    },
     setCamera(id) {
       applyCameraPreset(id, true);
+      if (state.studioMode === 'showcase' && state.demoId === 'dining_closed' && state.camId === 'corner') {
+        state.cornerRitualFrac = 1.0;
+      }
       stepFrame(0.016);
     },
     setCustomCamera(posEng, tgtEng, fov = 36) {
@@ -465,18 +755,19 @@ function initStudio() {
       state.tweening = false;
       stepFrame(0.016);
     },
-    setMode(modeId, u = 0, playing = false) {
-      state.modeId = modeId;
-      state.u = u;
-      state.playing = playing;
+    setDemo(demoId, u = 0, playing = false) {
+      setStudioMode('showcase');
+      state.demoId = demoId;
+      state.demoU = u;
+      state.demoPlaying = playing;
       renderTicks();
       syncHud();
       stepFrame(0.016);
     },
     setLayers({ slab, cladding, explode, room, callouts: showDims, hudHidden } = {}) {
-      if (slab !== undefined) setSlab(slab);
+      if (slab !== undefined) setSlab(slab, true);
       if (cladding !== undefined) setCladding(cladding);
-      if (explode !== undefined) setExplodeTarget(explode, true);
+      if (explode !== undefined) setExplode(explode, true);
       if (room !== undefined) setRoom(room);
       if (showDims !== undefined) setCallouts(showDims);
       if (hudHidden !== undefined) {
@@ -484,6 +775,33 @@ function initStudio() {
         syncHud();
       }
       stepFrame(0.016);
+    },
+    hoverCorner(cornerId) {
+      interaction.setForcedHover(cornerId);
+      for (let i = 0; i < 14; i++) stepFrame(0.016);
+    },
+    clickCorner(cornerId) {
+      const res = interaction.clickCorner(cornerId);
+      stepFrame(0.016);
+      return res;
+    },
+    advanceLive(seconds, stepDt = 0.016) {
+      const prevPlay = state.livePlaying;
+      state.livePlaying = true;
+      const steps = Math.max(1, Math.round(seconds / stepDt));
+      for (let i = 0; i < steps; i++) stepFrame(stepDt);
+      state.livePlaying = prevPlay;
+      return machine.getSnapshot();
+    },
+    getTelemetry() {
+      return {
+        studioMode: state.studioMode,
+        camId: state.camId,
+        slabOpacity: state.slabCurrent,
+        cladding: state.cladding,
+        onboardingVisible: interaction.isOnboardingVisible(),
+        machine: machine.getSnapshot(),
+      };
     },
     renderNow() {
       stepFrame(0.016);

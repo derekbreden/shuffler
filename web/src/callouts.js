@@ -1,45 +1,49 @@
 import * as THREE from 'three';
 import { engToThree } from './spec.js';
 
-// Contextual 3D-projected engineering badges (max 4-5 per camera view, zero clutter!)
+const SEATED_CALLOUTS = [
+  { pos: [343, -343, 754], dx: 64, dy: -46, title: 'SE Corner Portal (Click Deck)', sub: '0.40 mm hairline · 6 mm rising bronze valley' },
+  { pos: [343, 343, 754], dx: 64, dy: -44, title: 'NE Empty Door (Click to Call)', sub: '6.15 s 2-deck swap · 14.3 dBA vaulted room' },
+  { pos: [0, 0, 752], dx: -115, dy: -54, title: 'Ø850 mm Unbroken Oak Center', sub: '54"×54" Superellipse · Press X for Subway X-Ray' },
+  { pos: [0, 250, 680], dx: -145, dy: -38, title: 'Passive 90° North Park-Pocket', sub: '0 actuators · Enables 4-deck Nerts pipelining' },
+];
+
 export const CALLOUT_SETS = {
-  1: [
+  south: SEATED_CALLOUTS,
+  east: SEATED_CALLOUTS,
+  north: SEATED_CALLOUTS,
+  west: SEATED_CALLOUTS,
+  hero: [
     { pos: [0, 0, 752], dx: 0, dy: -44, title: 'Ø850 mm Unbroken Oak Center', sub: '54"×54" Superellipse (n=2.8) · 45° Swiss chamfer' },
     { pos: [343, -343, 752], dx: 64, dy: -36, title: 'Flush Corner Portal (4×)', sub: '0.40 mm seam · 6 mm oak-on-304L cap · 2200 K hairline' },
     { pos: [232, 0, 380], dx: 76, dy: -18, title: 'Ø464 mm 36-Flute Oak Pedestal', sub: 'Hidden N52 magnetic East service door' },
     { pos: [388, -160, 14], dx: 68, dy: 24, title: '32" Gusseted Base · 8× Glides', sub: '4.99 psi LVP load · 0.038 mm horiz flex' },
   ],
-  2: [
+  corner: [
     { pos: [343, -343, 768], dx: -255, dy: -98, title: 'Offered Deck · z = +1.5 mm', sub: 'Locked rigid at 0° TDC (0.083 mm knuckle-tap)' },
     { pos: [382, -304, 749], dx: 96, dy: -54, title: 'Rising 20.6° Bronze Collar', sub: '6 mm valley → 9.5 mm finger undercut for 80yo grip' },
-    { pos: [425, -425, 742], dx: 92, dy: 44, title: 'Outward-Tucked Flush Cap', sub: '-10 mm drop, +115 mm radial tuck (+56 mm inside chamfer)' },
+    { pos: [425, -425, 742], dx: 92, dy: 44, title: 'Outward-Tucked Flush Cap', sub: '-10 mm drop, +115 mm radial tuck on nose rails' },
     { pos: [305, -380, 751], dx: -255, dy: 52, title: 'Charcoal Merino Wool Baize', sub: '304L 4-tine fork-pallet · 0.8 mm 2200 K hairline' },
   ],
-  3: [
-    { pos: [240, -240, 695], dx: 78, dy: 22, title: 'Hollow Steel Spider Arm (4×)', sub: '138×60 mm welded box · 9.47° internal 5/16" drain' },
-    { pos: [0, 0, 675], dx: -88, dy: -44, title: 'Ø340 mm Rotary Indexing Bridge', sub: '±135° zero-slip-ring · 2-tier box-scissor Z drop' },
+  xray: [
+    { pos: [240, -240, 695], dx: 78, dy: 22, title: 'Hollow Steel Spider Arm (4×)', sub: 'Spoke sled + GT2 belt loop · 9.47° internal drain' },
+    { pos: [0, 0, 675], dx: -110, dy: -50, title: 'Ø340 mm Rotary Indexing Bridge', sub: '72T/18T spur drive · Tr6×2 2-tier box-scissor Z' },
     { pos: [0, 260, 685], dx: 78, dy: -42, title: 'Passive 90° Nerts Park-Pocket', sub: 'Zero actuators · 0.0 s idle drum gap across 4 decks' },
     { pos: [460, 0, 705], dx: 82, dy: -16, title: 'Tapered Cardinal Rib (4×)', sub: '14 mm dado · 26.81"–27.75" knee clearance' },
   ],
-  4: [
-    { pos: [43, 0, 415], dx: 120, dy: 42, title: '188.4 mm 54-Slot Drum', sub: '0.63 mm 5052 Al fins · GM4108 copper hub · TV = 0.000' },
-    { pos: [108, 0, 552], dx: 115, dy: -56, title: 'Ricoh FRR Pick & Brake', sub: '88.9 mm long-edge feed · 2.74× buckling margin' },
+  vault: [
+    { pos: [43, 0, 415], dx: 120, dy: 42, title: '188.4 mm 54-Slot Drum', sub: '54× 5052 Al fins · Stationary GM4108 copper stator' },
+    { pos: [108, 0, 552], dx: 115, dy: -56, title: 'Pivoted Ricoh FRR Pick & Brake', sub: '+32° pallet-clear bail · 88.9 mm long-edge feed' },
     { pos: [129, 0, 532], dx: 125, dy: -4, title: '300 kHz Murata Ultrasonic', sub: '-283.5 dBc in 8–65 kHz canine band · 75 kHz FOC' },
-    { pos: [-56, 0, 424], dx: -265, dy: -26, title: '9:00 Continuous Curved Plow', sub: '0° bend-free 360° unload onto 3-finger Output Comb' },
+    { pos: [-56, 0, 424], dx: -265, dy: -26, title: '9:00 Continuous Curved Plow', sub: '0° bend-free 360° unload onto Tr6×2 Output Comb' },
     { pos: [76, -78, 125], dx: 110, dy: -24, title: '256 Wh LiFePO₄ + 500 mL Drip', sub: '6.3-month runtime · 25.4 mL/s gravity spill drain' },
   ],
-  5: [
-    { pos: [390, -140, 695], dx: 88, dy: -58, title: '26.81"–27.75" Cardinal Knee', sub: '453.8 mm radial depth to Ø464 fluted cladding' },
-    { pos: [343, -343, 640], dx: -255, dy: 12, title: 'Corner Cartridge Z = 638.5 mm', sub: '25.14" bottom · +24 mm lateral thigh clear' },
-    { pos: [340, -180, 18], dx: -255, dy: -48, title: 'Zero-Wobble 32" Baseplate', sub: '367 lb vert tip (1.47× @ 250 lb) · 4.99 psi LVP' },
-    { pos: [0, 860, 475], dx: 90, dy: -36, title: 'Real Dining Room Envelope', sub: '13\'-4½" × 12\'-9½" · 49" East / 47" North aisles' },
-  ],
-  6: [
-    { pos: [343, -343, 750 + 1140], dx: 76, dy: -22, title: 'L8 · Bronze Bezels & Caps', sub: 'SendCutSend bronze + 304L veneer caps' },
-    { pos: [-450, 0, 730 + 970], dx: -86, dy: -20, title: 'L7 · 54" Birch/White Oak Slab', sub: '47.8 kg heaviest knockdown module' },
-    { pos: [260, -260, 685 + 730], dx: 76, dy: -10, title: 'L6 · Bridge + 4 Hollow Arms', sub: 'XLaserlab X1 Pro 3.0 mm tab-and-slot' },
-    { pos: [460 + 60, 0, 445 + 475], dx: 76, dy: 10, title: 'L5 · Core Shuffler Blade', sub: 'Bambu H2C PET-GF + 350 mm Accuride slides' },
-    { pos: [0, 0, 110 + 85], dx: -86, dy: 22, title: 'L0–L2 · Base, 256 Wh & Drip', sub: 'SendCutSend A36 + MIG gussets + 8× glides' },
+  explode: [
+    { pos: [343, -343, 750 + 1140], dx: 76, dy: -22, title: 'L8 · Bronze Bezels & Caps', sub: 'SendCutSend bronze + 304L veneer caps w/ drop-tabs' },
+    { pos: [-450, 0, 730 + 970], dx: -115, dy: -20, title: 'L7 · 54" Birch/White Oak Slab', sub: '47.8 kg heaviest knockdown module' },
+    { pos: [260, -260, 685 + 730], dx: 76, dy: -10, title: 'L6 · Bridge + 4 Hollow Arms', sub: 'XLaserlab X1 Pro 3.0 mm + Spoke Sleds & Airlock' },
+    { pos: [460 + 60, 0, 445 + 475], dx: 76, dy: 10, title: 'L5 · Core Shuffler Blade', sub: 'Bambu H2C PET-GF + 3-stage Accuride 3832DO' },
+    { pos: [0, 0, 110 + 85], dx: -115, dy: 22, title: 'L0–L2 · Base, 256 Wh & Drip', sub: 'SendCutSend A36 + MIG gussets + 8× M12 glides' },
   ],
 };
 
@@ -53,7 +57,7 @@ export function createCalloutOverlay(container) {
   container.appendChild(labelLayer);
 
   let enabled = false;
-  let activeCamId = 1;
+  let activeCamId = 'south';
   let nodes = [];
   const tmpVec = new THREE.Vector3();
 
@@ -63,7 +67,7 @@ export function createCalloutOverlay(container) {
     labelLayer.innerHTML = '';
     nodes = [];
 
-    const items = CALLOUT_SETS[camId] || [];
+    const items = CALLOUT_SETS[camId] || CALLOUT_SETS.hero;
     for (const item of items) {
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
       line.setAttribute('class', 'callout-line');
@@ -93,9 +97,7 @@ export function createCalloutOverlay(container) {
     if (!enabled) return;
     for (const n of nodes) {
       let [ex, ey, ez] = n.item.pos;
-      // In non-exploded presets, scale exploded callout offsets if user manually slides Explode!
-      if (activeCamId === 6) {
-        // Preset 6 anchors already assume explode = 1.0; scale cleanly with slider
+      if (activeCamId === 'explode') {
         const baseZ = n.item.title.startsWith('L8')
           ? 750
           : n.item.title.startsWith('L7')
@@ -121,8 +123,8 @@ export function createCalloutOverlay(container) {
 
       const sx = (tmpVec.x * 0.5 + 0.5) * width;
       const sy = (-tmpVec.y * 0.5 + 0.5) * height;
-      const lx = Math.max(18, Math.min(width - 485, sx + n.item.dx));
-      const ly = Math.max(74, Math.min(height - 165, sy + n.item.dy));
+      const lx = Math.max(18, Math.min(width - 456, sx + n.item.dx));
+      const ly = Math.max(64, Math.min(height - 182, sy + n.item.dy));
 
       n.dot.setAttribute('cx', sx.toFixed(1));
       n.dot.setAttribute('cy', sy.toFixed(1));
@@ -136,7 +138,7 @@ export function createCalloutOverlay(container) {
     }
   }
 
-  rebuild(1);
+  rebuild('south');
   setEnabled(false);
 
   return { rebuild, setEnabled, update };
